@@ -143,7 +143,10 @@ vite.config.ts.timestamp-*
 .vite/
 
 .npm-cache/
+test-results/
+playwright-report/
 .dev.vars
+.wrangler/
 .pulumi/
 services/api/.deployment-secrets.json
 

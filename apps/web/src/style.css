@@ -1,1 +1,139 @@
-:root{font-family:system-ui,sans-serif;color:#f9fafb;background:#111827}body{margin:0}main{max-width:1100px;margin:auto;padding:24px}header,nav{display:flex;align-items:center;justify-content:space-between}h1{color:#f87171}button{cursor:pointer;border:0;border-radius:10px;padding:14px 20px;background:#374151;color:white;font:inherit}button:hover{background:#4b5563}input{width:100%;box-sizing:border-box;padding:14px;margin:24px 0;background:#1f2937;color:white;border:1px solid #4b5563;border-radius:8px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:16px}.card{text-align:left;display:flex;flex-direction:column;gap:8px}.card img{width:100%;aspect-ratio:2/3;object-fit:cover}small{color:#d1d5db}video{width:100%;max-height:70vh;background:black}
+@import "tailwindcss";
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-destructive: var(--destructive);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+:root {
+  --background: #ffffff;
+  --foreground: #18181b;
+  --card: #ffffff;
+  --card-foreground: #18181b;
+  --popover: #ffffff;
+  --popover-foreground: #18181b;
+  --secondary: #f4f4f5;
+  --secondary-foreground: #18181b;
+  --muted: #f4f4f5;
+  --muted-foreground: #71717a;
+  --accent: #f4f4f5;
+  --accent-foreground: #18181b;
+  --border: #e4e4e7;
+  --input: #d4d4d8;
+  --ring: #71717a;
+  --destructive: #b91c1c;
+  --radius: 0.625rem;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+}
+
+.dark {
+  --background: #09090b;
+  --foreground: #fafafa;
+  --card: #18181b;
+  --card-foreground: #fafafa;
+  --popover: #18181b;
+  --popover-foreground: #fafafa;
+  --secondary: #27272a;
+  --secondary-foreground: #fafafa;
+  --muted: #27272a;
+  --muted-foreground: #a1a1aa;
+  --accent: #27272a;
+  --accent-foreground: #fafafa;
+  --border: #3f3f46;
+  --input: #52525b;
+  --ring: #a1a1aa;
+  --destructive: #f87171;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply m-0 min-w-80 bg-background text-foreground;
+  }
+  button:not(:disabled),
+  [role="menuitem"],
+  [role="menuitemradio"] {
+    cursor: pointer;
+  }
+}
+
+/* King Auth owns the account workflow; match its unstyled controls to our UI. */
+.king-account {
+  @apply grid min-w-0 gap-4 text-sm;
+}
+.king-account > p {
+  @apply break-all;
+}
+.king-account .king-auth-avatar {
+  @apply rounded-full;
+}
+.king-account .king-auth-form,
+.king-account > section {
+  @apply grid gap-4 rounded-lg border p-4;
+}
+.king-account h2 {
+  @apply text-base font-semibold;
+}
+.king-account .king-auth-fields {
+  @apply grid min-w-0 gap-4;
+}
+.king-account .king-auth-field {
+  @apply grid min-w-0 gap-2;
+}
+.king-account label {
+  @apply text-sm font-medium;
+}
+.king-account input:not([type="checkbox"]),
+.king-account select {
+  @apply flex h-10 w-full min-w-0 rounded-md border border-input bg-background px-3 py-2 text-base shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 md:text-sm;
+}
+.king-account button {
+  @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-md border border-input bg-background px-4 py-2 text-sm font-medium transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50;
+}
+.king-account button[type="submit"] {
+  @apply border-transparent bg-primary text-primary-foreground hover:bg-primary/90;
+}
+.king-account .king-auth-password {
+  @apply relative flex;
+}
+.king-account .king-auth-password input {
+  @apply pr-12;
+}
+.king-account .king-auth-password-toggle {
+  @apply absolute right-0 top-0 size-10 min-h-0 border-0 p-2;
+}
+.king-account .king-auth-error {
+  @apply text-destructive;
+}
+.king-account .king-auth-status {
+  @apply text-muted-foreground;
+}
+.king-account ul {
+  @apply grid gap-3;
+}
+.king-account li {
+  @apply grid gap-2 rounded-md bg-muted p-3;
+}

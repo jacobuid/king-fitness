@@ -1,7 +1,7 @@
-import { createClerkClient } from '@clerk/backend'
+import { createKingAuthVerifier } from '@jacobuid/king-auth/verifier'
 import { AwsClient } from 'aws4fetch'
 
-interface Env { DB: D1Database; CLERK_SECRET_KEY: string; CLERK_PUBLISHABLE_KEY: string; B2_KEY_ID: string; B2_APPLICATION_KEY: string; B2_ENDPOINT: string; B2_BUCKET: string; WEB_ORIGIN: string }
+interface Env { DB: D1Database; B2_KEY_ID: string; B2_APPLICATION_KEY: string; B2_ENDPOINT: string; B2_BUCKET: string; WEB_ORIGIN: string }
 type Media = { id: string; title: string; description: string; category: string; video_key: string; thumbnail_key: string | null; mime_type: string; created_at: string }
 
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } })
@@ -13,10 +13,17 @@ async function b2Url(env: Env, key: string) {
   const url = `${endpoint}/${path}?X-Amz-Expires=300`
   return (await signer(env).sign(url, { aws: { signQuery: true } })).url
 }
+const verifiers = new Map<string, ReturnType<typeof createKingAuthVerifier>>()
 async function authorize(request: Request, env: Env) {
-  const clerk = createClerkClient({ secretKey: env.CLERK_SECRET_KEY, publishableKey: env.CLERK_PUBLISHABLE_KEY })
-  const state = await clerk.authenticateRequest(request, { authorizedParties: [env.WEB_ORIGIN] })
-  return state.toAuth()?.userId || null
+  let verifier = verifiers.get(env.WEB_ORIGIN)
+  if (!verifier) {
+    const site = new URL(env.WEB_ORIGIN)
+    const local = site.protocol === 'http:' &&
+      ['localhost', '127.0.0.1', '[::1]'].includes(site.hostname)
+    verifier = createKingAuthVerifier({ origin: env.WEB_ORIGIN, allowLocalhost: local })
+    verifiers.set(env.WEB_ORIGIN, verifier)
+  }
+  return (await verifier.getSession(request))?.user.id || null
 }
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -81,4 +88,4 @@ export default {
     }
   }
 } satisfies ExportedHandler<Env>
-function withCors(response: Response, headers: Record<string,string>) { for (const [key,value] of Object.entries(headers)) response.headers.set(key,value); return response }
+function withCors(response: Response, headers: Record<string,string>) { response.headers.set('Cache-Control', 'no-store'); for (const [key,value] of Object.entries(headers)) response.headers.set(key,value); return response }
