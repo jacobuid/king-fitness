@@ -1,3 +1,4 @@
+import { profileRequest } from './profiles'
 import { createKingAuthVerifier } from '@jacobuid/king-auth/verifier'
 import { AwsClient } from 'aws4fetch'
 
@@ -28,25 +29,15 @@ async function authorize(request: Request, env: Env) {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const origin = request.headers.get('Origin')
-    const cors = { 'Access-Control-Allow-Origin': origin === env.WEB_ORIGIN ? origin : env.WEB_ORIGIN, 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Vary': 'Origin' }
+    const cors = { 'Access-Control-Allow-Origin': origin === env.WEB_ORIGIN ? origin : env.WEB_ORIGIN, 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS', 'Vary': 'Origin' }
     if (request.method === 'OPTIONS') return new Response(null, { headers: cors })
     try {
       const userId = await authorize(request, env)
       if (!userId) return withCors(json({ error: 'Unauthorized' }, 401), cors)
       const url = new URL(request.url)
       const path = url.pathname
-      if (path === '/api/profiles' && request.method === 'GET') {
-        const rows = await env.DB.prepare('SELECT id,name FROM profiles WHERE user_id = ? ORDER BY created_at').bind(userId).all()
-        return withCors(json(rows.results), cors)
-      }
-      if (path === '/api/profiles' && request.method === 'POST') {
-        const body = await request.json() as { name?: string }
-        const name = body.name?.trim()
-        if (!name || name.length > 40) return withCors(json({ error: 'Invalid name' }, 400), cors)
-        const id = crypto.randomUUID()
-        await env.DB.prepare('INSERT INTO profiles(id,user_id,name) VALUES(?,?,?)').bind(id,userId,name).run()
-        return withCors(json({ id, name }, 201), cors)
-      }
+      const profileResponse = await profileRequest(request, env.DB, userId)
+      if (profileResponse) return withCors(profileResponse, cors)
       if ((path === '/api/library' || path === '/api/home' || path === '/api/search') && request.method === 'GET') {
         const search = (url.searchParams.get('q') || '').slice(0,100)
         const rows = await env.DB.prepare('SELECT * FROM media WHERE title LIKE ? ORDER BY created_at DESC LIMIT 200').bind(`%${search}%`).all<Media>()

@@ -3,9 +3,11 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "lint": "eslint . --max-warnings 0",
     "dev": "wrangler dev --ip 127.0.0.1 --port 8787 --var WEB_ORIGIN:http://localhost:5173",
     "deploy": "wrangler deploy",
-    "check": "tsc --noEmit"
+    "check": "tsc --noEmit",
+    "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {
     "@jacobuid/king-auth": "git+https://github.com/jacobuid/king-auth.git#sdk",

@@ -10,6 +10,23 @@
       "migrations_dir": "migrations"
     }
   ],
+  "env": {
+    "dev": {
+      "name": "king-fitness-api-dev",
+      "workers_dev": true,
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "king-fitness-dev",
+          "database_id": "REPLACE_WITH_DEV_D1_DATABASE_ID",
+          "migrations_dir": "migrations"
+        }
+      ],
+      "vars": {
+        "WEB_ORIGIN": "http://localhost:5173"
+      }
+    }
+  },
   "vars": {
     "WEB_ORIGIN": "https://example.github.io",
     "B2_BUCKET": "replace-with-generated-bucket"

@@ -12,8 +12,14 @@ const identity = {
   session: { id: "test-session", expiresAt: "2099-01-01T00:00:00Z" },
 };
 
+async function fillPin(page, label, value) {
+  const inputs = page.getByRole("group", { name: label, exact: true }).locator("input");
+  for (let index = 0; index < 4; index++) await inputs.nth(index).fill(value[index] || "");
+}
+
 async function mockAuth(page, overrides = {}) {
   const requests = [];
+  await page.route("https://fitness-api.test/api/**", (route) => route.fulfill({ json: [] }));
   await page.route("https://kingauth.app/api/browser/**", async (route) => {
     const operation = new URL(route.request().url()).pathname.split(
       "/api/browser/",
@@ -51,11 +57,11 @@ test("every route loads directly and refreshes on static project-path hosting", 
 }) => {
   await mockAuth(page);
   for (const [path, heading] of [
-    ["/", "A strong foundation."],
-    ["/page/signin", "Welcome back"],
+    ["/", "Sign-in"],
+    ["/page/signin", "Sign-in"],
     ["/page/verify-email", "Verify your email"],
     ["/page/forgot-password", "Forgot your password?"],
-    ["/page/private", "Welcome back"],
+    ["/page/private", "Sign-in"],
   ]) {
     const response = await page.goto(base + path);
     expect(response.status()).toBe(200);
@@ -78,20 +84,19 @@ test("sign in, refresh private page, account menu, and logout", async ({
   await page
     .getByLabel("Password", { exact: true })
     .fill("Existing-password1!");
-  await page.getByRole("button", { name: "Remember this device: off" }).click();
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByRole("button", { name: "Log In", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Welcome, Tester.",
+    "Profiles",
   );
   expect(
     requests.find((r) => r.operation === "sign-in/email").data.rememberMe,
-  ).toBe(true);
+  ).toBe(false);
   expect(
     requests.find((r) => r.operation === "sign-in/email").data.app.name,
   ).toBe(config.name);
   await page.reload();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Welcome, Tester.",
+    "Profiles",
   );
   await page.getByRole("button", { name: "Open profile menu" }).click();
   await page.getByRole("menuitem", { name: "Account", exact: true }).click();
@@ -160,14 +165,14 @@ test("sign-in challenge asks for an email code and sends it with the next attemp
   await page
     .getByLabel("Password", { exact: true })
     .fill("Existing-password1!");
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByRole("button", { name: "Log In", exact: true }).click();
   await expect(
     page.getByLabel("Sign-in code sent to your email"),
   ).toBeVisible();
   await page.getByLabel("Sign-in code sent to your email").fill("123456");
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByRole("button", { name: "Log In", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
-    "Welcome, Tester.",
+    "Profiles",
   );
   expect(requests.some((r) => r.operation === "sign-in-code/send")).toBe(true);
 });
@@ -206,12 +211,12 @@ test("password reset validates confirmation and submits the new password", async
   await expect(page.getByLabel("New password", { exact: true })).toBeVisible();
   await page.getByLabel("Verification code").fill("123456");
   await page.getByLabel("New password", { exact: true }).fill("New-password1!");
-  await page.getByLabel("Confirm new password").fill("Different-password1!");
+  await page.getByLabel("Confirm new password", { exact: true }).fill("Different-password1!");
   await page
     .getByRole("button", { name: "Reset password", exact: true })
     .click();
   await expect(page.getByRole("alert")).toHaveText("Passwords must match.");
-  await page.getByLabel("Confirm new password").fill("New-password1!");
+  await page.getByLabel("Confirm new password", { exact: true }).fill("New-password1!");
   await page
     .getByRole("button", { name: "Reset password", exact: true })
     .click();
@@ -248,7 +253,9 @@ test("a failed startup session check does not expose private content", async ({
   await expect(page.getByRole("alert")).toHaveText(
     "Auth service temporarily unavailable",
   );
-  await expect(page.getByText("Your project starts here.")).toHaveCount(0);
+  await expect(
+    page.getByRole("heading", { name: "Profiles", exact: true }),
+  ).toHaveCount(0);
 });
 
 test("a revoked saved session redirects to sign in", async ({ page }) => {
@@ -271,7 +278,7 @@ test("a revoked saved session redirects to sign in", async ({ page }) => {
   await page.goto(base + "/page/private");
   await expect(page).toHaveURL(/page\/signin/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Welcome back",
+    "Sign-in",
   );
 });
 
@@ -286,4 +293,488 @@ test("landing and sign in fit a small mobile screen", async ({ page }) => {
       ),
     ).toBe(true);
   }
+});
+
+
+test("sign-in matches mobile and tablet layouts and password visibility is accessible", async ({
+  page,
+}, testInfo) => {
+  await mockAuth(page);
+  for (const [name, width, height] of [
+    ["mobile", 390, 844],
+    ["tablet", 820, 1094],
+    ["landscape", 844, 390],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.goto(base + "/");
+    await expect(page.getByRole("heading", { name: "Sign-in" })).toBeVisible();
+    await expect(page.locator("header, footer")).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+      .toBe(true);
+    await expect(page.locator(".login-page")).toHaveCSS(
+      "background-image",
+      new RegExp(width < 640 ? "bg-login-mobile" : "bg-login-tablet"),
+    );
+    await page.locator(".login-page__brand img").evaluate((img) => img.decode());
+    await page.screenshot({ path: testInfo.outputPath(name + ".png"), fullPage: true });
+  }
+  const password = page.getByLabel("Password", { exact: true });
+  await password.fill("Existing-password1!");
+  await page.getByRole("button", { name: "Show password", exact: true }).click();
+  await expect(password).toHaveAttribute("type", "text");
+  await expect(page.getByRole("button", { name: "Hide password" }))
+    .toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Hide password" }).click();
+  await expect(password).toHaveAttribute("type", "password");
+  await page.getByRole("link", { name: "Forgot Password?" }).click();
+  await expect(page).toHaveURL(/page\/forgot-password/);
+});
+
+
+test("profile selection uses the signed-in owner and exposes settings and wizard entry", async ({
+  page,
+}, testInfo) => {
+  await mockAuth(page);
+  await page.goto(base + "/page/signin");
+  await page.getByLabel("Email address").fill("test@example.com");
+  await page.getByLabel("Password", { exact: true }).fill("Existing-password1!");
+  await page.getByRole("button", { name: "Log In", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Profiles", exact: true })).toBeVisible();
+  const owner = page.getByRole("button", { name: "Tester Owner" });
+  await expect(owner).toHaveAttribute("aria-pressed", "true");
+  for (const [name, width, height] of [["mobile", 390, 844], ["tablet", 820, 1094]]) {
+    await page.setViewportSize({ width, height });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.locator(".profiles__logo").evaluate((img) => img.decode());
+    const rowBounds = await page.locator(".profile-row").first().boundingBox();
+    const editBounds = await page.getByRole("button", { name: "Edit Tester", exact: true })
+      .boundingBox();
+    expect(Math.abs(editBounds.y + editBounds.height / 2 - rowBounds.y - rowBounds.height / 2))
+      .toBeLessThan(1);
+    await page.screenshot({ path: testInfo.outputPath(name + ".png"), fullPage: true });
+  }
+  await page.getByRole("button", { name: "Add Profile", exact: true }).click();
+  await expect(page.getByRole("dialog")).toContainText("Create profile");
+  for (const [width, height] of [[390, 844], [820, 1094]]) {
+    await page.setViewportSize({ width, height });
+    const bounds = await page.getByRole("dialog").boundingBox();
+    expect(Math.abs(bounds.x + bounds.width / 2 - width / 2)).toBeLessThan(1);
+    expect(Math.abs(bounds.y + bounds.height / 2 - height / 2)).toBeLessThan(1);
+  }
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  const back = page.getByRole("link", { name: "Back", exact: true });
+  await expect(back).toHaveCount(0);
+  await page.getByRole("button", { name: "Open profile menu" }).click();
+  await page.getByRole("menuitem", { name: "Change profile", exact: true }).click();
+  await expect(back).toBeVisible();
+  const bounds = await back.boundingBox();
+  expect(Math.abs(bounds.x + bounds.width / 2 - 410)).toBeLessThan(2);
+  await back.click();
+  await expect(back).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Profiles", exact: true })).toBeVisible();
+  await page.reload();
+  await expect(back).toHaveCount(0);
+});
+
+
+test("delete confirmation defaults to cancel, protects owner, and handles member deletion", async ({
+  page,
+}, testInfo) => {
+  await mockAuth(page);
+  let deletes = 0;
+  await page.route("https://fitness-api.test/api/**", (route) => {
+    if (route.request().method() === "DELETE") {
+      deletes++;
+      return route.fulfill(deletes === 1
+        ? { status: 500, json: { error: "Could not delete profile. Try again." } }
+        : { json: { ok: true } });
+    }
+    return route.fulfill({ json: [{ id: "member-1", name: "Sarah" }] });
+  });
+  await page.goto(base + "/page/signin");
+  await page.getByLabel("Email address").fill("test@example.com");
+  await page.getByLabel("Password", { exact: true }).fill("Existing-password1!");
+  await page.getByRole("button", { name: "Log In", exact: true }).click();
+  const trigger = page.getByRole("button", { name: "Delete Profile", exact: true });
+  await trigger.click();
+  await expect(page.getByRole("button", { name: "Done", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Delete Tester", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Are you sure?");
+  await expect(dialog).toContainText("owner profile");
+  await expect(dialog.getByRole("button", { name: "Delete Profile" })).toBeDisabled();
+  await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Delete Tester", exact: true })).toBeFocused();
+  const deleteSarah = page.getByRole("button", { name: "Delete Sarah", exact: true });
+  await deleteSarah.click();
+  await expect(dialog).toContainText("Delete Sarah's profile?");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  expect(deletes).toBe(0);
+  await deleteSarah.click();
+  for (const [name, width, height] of [["mobile", 390, 844], ["tablet", 820, 1094]]) {
+    await page.setViewportSize({ width, height });
+    await page.emulateMedia({ colorScheme: "dark" });
+    await expect(page.locator("html")).toHaveClass(/dark/);
+    await page.screenshot({ path: testInfo.outputPath(name + ".png"), fullPage: true });
+  }
+  await dialog.getByRole("button", { name: "Delete Profile" }).click();
+  await expect(dialog.getByRole("alert")).toHaveText("Could not delete profile. Try again.");
+  await expect(page.getByRole("button", { name: "Sarah Member", includeHidden: true }))
+    .toHaveCount(1);
+  await dialog.getByRole("button", { name: "Delete Profile" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Sarah Member" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Tester Owner" }))
+    .toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Done", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Edit Tester", exact: true })).toBeVisible();
+});
+
+
+test("profile editor fills the viewport, scrolls under a fixed header, saves and enters the site", async ({
+  page,
+}, testInfo) => {
+  await mockAuth(page);
+  let saved = null;
+  let submitted = null;
+  let unlocks = 0;
+  await page.route("https://fitness-api.test/api/**", (route) => {
+    const request = route.request();
+    if (request.method() === "PUT") {
+      submitted = request.postDataJSON();
+      saved = { id: "owner:test-user", name: submitted.name, avatar: submitted.avatar,
+        hasPin: Boolean(submitted.pin), role: "Owner", weightLb: submitted.weightLb,
+        heightInches: submitted.heightInches, age: submitted.age,
+        measurementUnit: submitted.measurementUnit };
+      return route.fulfill({ json: saved });
+    }
+    if (request.method() === "POST") {
+      unlocks++;
+      return route.fulfill(request.postDataJSON().pin === "0123"
+        ? { json: { ok: true } }
+        : { status: 403, json: { error: "Incorrect PIN. Try again." } });
+    }
+    return route.fulfill({ json: saved ? [saved] : [] });
+  });
+  await page.goto(base + "/page/signin");
+  await page.getByLabel("Email address").fill("test@example.com");
+  await page.getByLabel("Password", { exact: true }).fill("Existing-password1!");
+  await page.getByRole("button", { name: "Log In", exact: true }).click();
+  await page.getByRole("button", { name: "Edit Tester", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("heading", { name: "Edit profile" })).toBeVisible();
+  await expect(page).toHaveURL(/page\/private/);
+  for (const [name, width, height] of [["mobile", 390, 600], ["tablet", 820, 1094]]) {
+    await page.setViewportSize({ width, height });
+    const bounds = await dialog.boundingBox();
+    expect(Math.abs(bounds.x + bounds.width / 2 - width / 2)).toBeLessThan(1);
+    expect(Math.abs(bounds.y + bounds.height / 2 - height / 2)).toBeLessThan(1);
+    expect(bounds.x).toBeGreaterThanOrEqual(8);
+    expect(bounds.x).toBeLessThanOrEqual(18);
+    expect(bounds.y).toBeGreaterThanOrEqual(8);
+    expect(bounds.y).toBeLessThanOrEqual(18);
+    expect(height - bounds.y - bounds.height).toBeGreaterThanOrEqual(8);
+    const header = dialog.locator(".app-dialog__header");
+    const before = await header.boundingBox();
+    await dialog.locator(".app-dialog__body").evaluate((body) => { body.scrollTop = body.scrollHeight; });
+    expect((await header.boundingBox()).y).toBe(before.y);
+    await expect(dialog.getByRole("button", { name: "Save changes" })).toBeVisible();
+    await dialog.locator(".app-dialog__body").evaluate((body) => { body.scrollTop = 0; });
+    await page.screenshot({ path: testInfo.outputPath(name + ".png"), fullPage: true });
+  }
+  await page.getByLabel("Name", { exact: true }).fill("Sam");
+  await page.getByLabel("Pounds (lb)", { exact: true }).fill("190");
+  await page.getByLabel("Feet (ft)", { exact: true }).fill("6");
+  await page.getByLabel("Inches (in)", { exact: true }).fill("2");
+  await page.getByLabel("Age (years)", { exact: true }).fill("40");
+  await dialog.getByText("Girl", { exact: true }).click();
+  await expect(page.getByRole("radio", { name: "Girl", exact: true })).toBeChecked();
+  const pin = page.getByRole("group", { name: "Set a PIN (optional)", exact: true });
+  await expect(pin.locator("input")).toHaveCount(4);
+  await expect(pin.locator("input").first()).toHaveAttribute("maxlength", "1");
+  await fillPin(page, "Set a PIN (optional)", "123");
+  await dialog.getByRole("button", { name: "Save changes" }).click();
+  expect(submitted).toBeNull();
+  await fillPin(page, "Set a PIN (optional)", "0123");
+  await dialog.getByRole("button", { name: "Save changes" }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(submitted).toEqual({ name: "Sam", avatar: "girl", pin: "0123",
+    weightLb: 190, heightInches: 74, age: 40, measurementUnit: "imperial" });
+  const profile = page.getByRole("button", { name: "Sam Owner", exact: true });
+  await expect(profile.locator("img")).toHaveAttribute("src", /girl-profile.png$/);
+  await page.getByRole("button", { name: "Edit Sam", exact: true }).click();
+  await expect(page.getByLabel("Pounds (lb)", { exact: true })).toHaveValue("190");
+  await expect(page.getByLabel("Age (years)", { exact: true })).toHaveValue("40");
+  await page.getByRole("switch", { name: "Use metric (kg / cm)" }).check();
+  await expect(page.getByLabel("Kilograms (kg)", { exact: true })).toHaveValue("86.2");
+  await expect(page.getByLabel("Centimeters (cm)", { exact: true })).toHaveValue("188");
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await profile.click();
+  await expect(dialog).toContainText("Enter PIN");
+  await fillPin(page, "Profile PIN", "9999");
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await expect(dialog.getByRole("alert")).toHaveText("Incorrect PIN. Try again.");
+  await fillPin(page, "Profile PIN", "0123");
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Welcome, Sam." })).toBeVisible();
+  expect(unlocks).toBe(2);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Welcome, Sam." })).toBeVisible();
+  await page.getByRole("button", { name: "Open profile menu" }).click();
+  await page.getByRole("menuitem", { name: "Change profile", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Profiles", exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Back", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Welcome, Sam." })).toBeVisible();
+});
+
+
+test("profile wizard preserves drafts, cancels without creating, and creates only at the last step", async ({
+  page,
+}, testInfo) => {
+  await mockAuth(page);
+  const created = [];
+  let attempts = 0;
+  let failNext = false;
+  await page.route("https://fitness-api.test/api/**", async (route) => {
+    if (route.request().method() === "POST") {
+      attempts++;
+      if (failNext) {
+        failNext = false;
+        return route.fulfill({ status: 500, json: { error: "Please try again." } });
+      }
+      const data = route.request().postDataJSON();
+      const profile = { id: "member-" + attempts, name: data.name, avatar: data.avatar,
+        hasPin: Boolean(data.pin), goals: data.goals, role: "Member", weightLb: data.weightLb,
+        heightInches: data.heightInches, age: data.age, measurementUnit: data.measurementUnit };
+      created.push({ ...profile, submittedPin: data.pin });
+      return route.fulfill({ status: 201, json: profile });
+    }
+    return route.fulfill({ json: created.map(({ submittedPin: _submittedPin, ...profile }) => profile) });
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto(base + "/page/signin");
+  await page.getByLabel("Email address").fill("test@example.com");
+  await page.getByLabel("Password", { exact: true }).fill("Existing-password1!");
+  await page.getByRole("button", { name: "Log In", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  const add = page.getByRole("button", { name: "Add Profile", exact: true });
+  const next = page.getByRole("button", { name: "Next", exact: true });
+  const previous = page.getByRole("button", { name: "Previous", exact: true });
+  const cancel = dialog.getByRole("button", { name: "Close", exact: true });
+  for (let cancelStep = 0; cancelStep < 4; cancelStep++) {
+    await add.click();
+    await expect(dialog.getByRole("status")).toContainText("Step 1 of 4");
+    if (cancelStep === 0) {
+      await page.evaluate(() => document.fonts.ready);
+      const title = dialog.getByRole("heading", { name: "Create profile", exact: true });
+      await expect(title).toHaveCSS("font-family", /Bebas Neue/);
+      await expect(title).toHaveCSS("font-size", "28px");
+      await expect(dialog.locator(".app-dialog__description")).toHaveCSS("font-size", "16px");
+      await expect(dialog.locator(".wizard-progress__label").first()).toHaveCSS("font-size", "14px");
+      await page.screenshot({ path: testInfo.outputPath("wizard-name.png"), fullPage: true });
+    }
+    await expect(previous).toBeDisabled();
+    await expect(dialog.getByRole("button", { name: "Cancel", exact: true })).toHaveCount(0);
+    const previousBounds = await previous.boundingBox();
+    const nextBounds = await next.boundingBox();
+    expect(Math.abs(previousBounds.width - nextBounds.width)).toBeLessThan(1);
+    expect(previousBounds.y).toBe(nextBounds.y);
+    if (cancelStep > 0) {
+      await page.getByLabel("Name", { exact: true }).fill("Discarded draft");
+      await next.click();
+    }
+    if (cancelStep > 1) {
+      await page.getByRole("checkbox", { name: "Do not use a PIN" }).check();
+      await next.click();
+    }
+    if (cancelStep > 2) await next.click();
+    await cancel.click();
+    await expect(dialog).toHaveCount(0);
+    expect(attempts).toBe(0);
+  }
+  await add.click();
+  await expect(page.getByLabel("Name", { exact: true })).toHaveValue("");
+  await next.click();
+  await expect(dialog.getByRole("status")).toContainText("Step 1 of 4");
+  await page.getByLabel("Name", { exact: true }).fill("Sarah");
+  await page.getByLabel("Pounds (lb)", { exact: true }).fill("180");
+  await page.getByLabel("Feet (ft)", { exact: true }).fill("5");
+  await page.getByLabel("Inches (in)", { exact: true }).fill("10");
+  await page.getByLabel("Age (years)", { exact: true }).fill("31");
+  const metric = page.getByRole("switch", { name: "Use metric (kg / cm)" });
+  await metric.check();
+  await expect(page.getByLabel("Kilograms (kg)", { exact: true })).toHaveValue("81.6");
+  await expect(page.getByLabel("Centimeters (cm)", { exact: true })).toHaveValue("177.8");
+  await metric.uncheck();
+  await expect(page.getByLabel("Pounds (lb)", { exact: true })).toHaveValue("180");
+  await expect(page.getByLabel("Feet (ft)", { exact: true })).toHaveValue("5");
+  await expect(page.getByLabel("Inches (in)", { exact: true })).toHaveValue("10");
+  await metric.check();
+  await next.click();
+  const noPin = page.getByRole("checkbox", { name: "Do not use a PIN" });
+  const pinInputs = page.getByRole("group", { name: "PIN (optional)", exact: true }).locator("input");
+  await expect(noPin).not.toBeChecked();
+  await next.click();
+  await expect(dialog.getByRole("status")).toContainText("Step 2 of 4");
+  await fillPin(page, "PIN (optional)", "123");
+  await next.click();
+  await expect(dialog.getByRole("status")).toContainText("Step 2 of 4");
+  await noPin.check();
+  await expect(pinInputs.first()).toBeDisabled();
+  for (let index = 0; index < 4; index++) await expect(pinInputs.nth(index)).toHaveValue("");
+  await noPin.uncheck();
+  await expect(pinInputs.first()).toBeEnabled();
+  await pinInputs.first().fill("0");
+  await expect(pinInputs.nth(1)).toBeFocused();
+  await page.keyboard.press("Backspace");
+  await expect(pinInputs.first()).toBeFocused();
+  await expect(pinInputs.first()).toHaveValue("");
+  await pinInputs.first().evaluate((input) => {
+    const clipboard = new DataTransfer();
+    clipboard.setData("text/plain", "0123");
+    input.dispatchEvent(new ClipboardEvent("paste", {
+      clipboardData: clipboard, bubbles: true, cancelable: true,
+    }));
+  });
+  await expect(pinInputs.nth(3)).toHaveValue("3");
+  await next.click();
+  await expect(next).toBeVisible();
+  await expect(page.getByRole("button", { name: "Create", exact: true })).toHaveCount(0);
+  await dialog.getByText("Woman", { exact: true }).click();
+  await previous.click();
+  await expect(pinInputs.first()).toHaveValue("0");
+  await previous.click();
+  await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Sarah");
+  await next.click();
+  await next.click();
+  await expect(page.getByRole("radio", { name: "Woman", exact: true })).toBeChecked();
+  await page.screenshot({ path: testInfo.outputPath("wizard-type.png"), fullPage: true });
+  expect(attempts).toBe(0);
+  await next.click();
+  await expect(dialog.getByRole("status")).toContainText("Step 4 of 4");
+  await expect(dialog.locator('[aria-current="step"]')).toHaveText("4Goals");
+  await page.getByRole("button", { name: "Create", exact: true }).click();
+  expect(attempts).toBe(0);
+  await dialog.getByText("Build muscle", { exact: true }).click();
+  await dialog.getByText("Improve fitness", { exact: true }).click();
+  await previous.click();
+  await expect(page.getByRole("radio", { name: "Woman", exact: true })).toBeChecked();
+  await next.click();
+  await expect(page.getByRole("checkbox", { name: "Build muscle", exact: true })).toBeChecked();
+  await expect(page.getByRole("checkbox", { name: "Improve fitness", exact: true })).toBeChecked();
+  await page.screenshot({ path: testInfo.outputPath("wizard-goal.png"), fullPage: true });
+  failNext = true;
+  await page.getByRole("button", { name: "Create", exact: true }).click();
+  await expect(dialog.getByRole("alert")).toHaveText("Please try again.");
+  expect(created).toHaveLength(0);
+  await page.getByRole("button", { name: "Create", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Sarah Member", exact: true })).toBeVisible();
+  expect(created).toHaveLength(1);
+  expect(created[0]).toMatchObject({ name: "Sarah", avatar: "woman",
+    goals: ["build-muscle", "improve-fitness"],
+    submittedPin: "0123", weightLb: 180, heightInches: 70, age: 31, measurementUnit: "metric" });
+  await add.click();
+  await page.getByLabel("Name", { exact: true }).fill("No PIN profile");
+  await next.click();
+  await noPin.check();
+  await next.click();
+  await dialog.getByText("Boy", { exact: true }).click();
+  await next.click();
+  await dialog.getByText("Get healthier", { exact: true }).click();
+  await page.getByRole("button", { name: "Create", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(created[1]).toMatchObject({ name: "No PIN profile", avatar: "boy",
+    goals: ["get-healthier"], submittedPin: null });
+  await page.getByRole("button", { name: "No PIN profile Member", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Welcome, No PIN profile." })).toBeVisible();
+});
+
+test("avatar carousel supports keyboard, mouse drag, touch release and touch cancellation", async ({
+  page,
+}, testInfo) => {
+  await mockAuth(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto(base + "/page/signin");
+  await page.getByLabel("Email address").fill("test@example.com");
+  await page.getByLabel("Password", { exact: true }).fill("Existing-password1!");
+  await page.getByRole("button", { name: "Log In", exact: true }).click();
+  await page.getByRole("button", { name: "Edit Tester", exact: true }).click();
+  const picker = page.getByRole("group", { name: "Profile avatars", exact: true });
+  const viewport = picker.locator(".carousel__viewport");
+  await expect(viewport).toHaveCSS("mask-image", /linear-gradient/);
+  async function expectCentered() {
+    await expect.poll(() => viewport.evaluate((element) => {
+      const selected = element.querySelector(".carousel__item--selected");
+      return Math.abs(selected.offsetLeft + selected.offsetWidth / 2
+        - element.scrollLeft - element.clientWidth / 2);
+    })).toBeLessThan(2);
+  }
+  await expectCentered();
+  await expect(picker.getByRole("button")).toHaveCount(0);
+  await viewport.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("radio", { name: "Woman", exact: true })).toBeChecked();
+  await expectCentered();
+  await viewport.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("radio", { name: "Boy", exact: true })).toBeChecked();
+  await expectCentered();
+  await page.screenshot({ path: testInfo.outputPath("avatar-carousel.png"), fullPage: true });
+  await page.keyboard.press("Home");
+  await expectCentered();
+  let bounds = await viewport.boundingBox();
+  const centerY = bounds.y + bounds.height * 0.45;
+  await page.mouse.move(bounds.x + bounds.width * 0.8, centerY);
+  await page.mouse.down();
+  const cardWidth = await viewport.locator(".carousel__item").first()
+    .evaluate((item) => item.offsetWidth);
+  await page.mouse.move(bounds.x + bounds.width * 0.8 - cardWidth * 0.45, centerY, { steps: 8 });
+  const approaching = viewport.locator(".carousel__item").nth(1);
+  await expect.poll(() => approaching.evaluate((item) =>
+    Number(item.style.getPropertyValue("--carousel-item-proximity")),
+  )).toBeGreaterThan(0.3);
+  const scale = await approaching.locator(".avatar-picker__frame").evaluate((frame) =>
+    new DOMMatrixReadOnly(getComputedStyle(frame).transform).a,
+  );
+  expect(scale).toBeGreaterThanOrEqual(0.76);
+  expect(scale).toBeLessThan(1);
+  await page.mouse.move(bounds.x + bounds.width * 0.15, centerY, { steps: 12 });
+  await page.mouse.up();
+  await expect(page.getByRole("radio", { name: "Man", exact: true })).not.toBeChecked();
+  await expectCentered();
+
+  const session = await page.context().newCDPSession(page);
+  await session.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 1 });
+  for (const release of ["touchEnd", "touchCancel"]) {
+    await viewport.focus();
+    await page.keyboard.press("Home");
+    await expect(page.getByRole("radio", { name: "Man", exact: true })).toBeChecked();
+    await expectCentered();
+    bounds = await viewport.boundingBox();
+    const startX = bounds.x + bounds.width * 0.85;
+    const endX = bounds.x + bounds.width * 0.1;
+    const y = bounds.y + bounds.height * 0.45;
+    await session.send("Input.dispatchTouchEvent", {
+      type: "touchStart", touchPoints: [{ x: startX, y }],
+    });
+    for (let step = 1; step <= 12; step++) {
+      await session.send("Input.dispatchTouchEvent", {
+        type: "touchMove", touchPoints: [{ x: startX + (endX - startX) * step / 12, y }],
+      });
+    }
+    // A held finger must not commit selection before release/cancellation.
+    await page.waitForTimeout(200);
+    await expect(page.getByRole("radio", { name: "Man", exact: true })).toBeChecked();
+    await session.send("Input.dispatchTouchEvent", { type: release, touchPoints: [] });
+    await expect(page.getByRole("radio", { name: "Man", exact: true })).not.toBeChecked();
+    await expectCentered();
+  }
+  await session.detach();
+  await page.setViewportSize({ width: 820, height: 1094 });
+  await expectCentered();
 });

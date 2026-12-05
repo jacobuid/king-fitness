@@ -1,17 +1,17 @@
 // Public app settings. Never put secrets here or in VITE_* variables.
 export default {
-  name: "King Bootstrap",
+  name: "King Fitness",
   description:
-    "A simple foundation for your next project, with King Auth and a private workspace.",
+    "Your strength. Your pace. Your kingdom. Make room for a stronger you with King Fitness.",
   // Relative to public/; used in the header, favicon, and app manifest.
-  logo: "logo.svg",
+  logo: "images/logo.png",
   theme: {
-    primary: "#4338ca", // Buttons only; text contrast is calculated automatically.
+    primary: "#ff0000", // Logo red; button text contrast is calculated automatically.
     defaultMode: "system", // light | dark | system
   },
   api: {
-    url: "", // Production Worker origin. Local dev uses the proxy unless VITE_API_URL is set.
-    localTarget: "http://127.0.0.1:8787",
+    url: "", // Production Worker origin; separate from the hosted development API.
+    localTarget: "https://king-fitness-api-dev.jacobuid-king-videos.workers.dev",
     timeoutMs: 15000,
   },
   auth: {

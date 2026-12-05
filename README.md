@@ -26,20 +26,45 @@ To override the default settings, copy `apps/web/.env.example` to
 `apps/web/.env.local` and update the values you need. The frontend does not
 require the optional backend to run.
 
-To start the optional backend in a separate terminal:
+Local development uses the hosted development API automatically. Run only
+`npm run dev`; Vite proxies `/api` to the `king-fitness-api-dev` Cloudflare Worker,
+which uses its own `king-fitness-dev` database. Local sessions stay bound to
+`http://localhost:5173`. Use that exact browser address when signing in.
+
+Changes to the API are deployed by the **Development API** GitHub Actions
+workflow on pushes to `main`. It provisions the Pulumi `dev` stack, applies
+database migrations remotely, and deploys the Worker. The repository needs
+`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, and `PULUMI_ACCESS_TOKEN` secrets.
+
+To run the backend locally instead, set
+`VITE_API_PROXY_TARGET=http://127.0.0.1:8787` in `apps/web/.env.local`, then run:
 
 ```sh
 npm run api
 ```
 
-The website runs at `http://localhost:5173`; `/api` requests are forwarded to the
-local Worker on port `8787`. Before using database routes, initialize local D1:
+Before using database routes with the optional local Worker, initialize local D1:
 
 ```sh
 npx wrangler d1 migrations apply DB --local --config services/api/wrangler.jsonc
 ```
 
+Profile editing requires the optional API and the `0002_profile_settings.sql`
+migration. It saves display names, profile images, and optional four-digit PINs.
+Apply all migrations, including `0006_profile_goals.sql`, to save multiple goals chosen
+in the profile creation wizard. PINs are hashed on the server; changing an owner profile does not change the
+King Auth account name or password. Run profile API tests with
+`npm run test -w services/api` (Node.js 24+).
+
+Weight, height, age, and the preferred measurement units use
+`0005_profile_measurements.sql`. Weight and height are stored in pounds and total
+inches; the forms convert to kilograms and centimeters when metric is selected.
+
 ## Build
+
+For quick JavaScript, JSX, and TypeScript checks, run `npm run lint`.
+Use `npm run lint -w apps/web` for only the frontend, or `npm run lint:fix`
+to apply ESLint's safe automatic fixes. Linting does not build the app or run tests.
 
 ```sh
 npm run build

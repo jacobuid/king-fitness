@@ -3,31 +3,56 @@ import * as Primitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 export const Dialog = Primitive.Root;
-export const DialogTitle = (props) => (
-  <Primitive.Title className="text-lg font-semibold" {...props} />
+export const DialogTitle = ({ className, ...props }) => (
+  <Primitive.Title className={cn("app-dialog__title pr-8", className)} {...props} />
 );
-export const DialogDescription = (props) => (
-  <Primitive.Description className="text-sm text-muted-foreground" {...props} />
+export const DialogDescription = ({ className, ...props }) => (
+  <Primitive.Description
+    className={cn("app-dialog__description text-muted-foreground", className)}
+    {...props}
+  />
 );
 export const DialogContent = React.forwardRef(
-  ({ className, children, ...props }, ref) => (
+  ({
+    className, children, fullscreen = false, header, footer,
+    onOpenAutoFocus, onCloseAutoFocus, ...props
+  }, ref) => {
+    const returnFocus = React.useRef(null);
+    return (
     <Primitive.Portal>
-      <Primitive.Overlay className="fixed inset-0 z-50 bg-black/60" />
+      <Primitive.Overlay className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm" />
       <Primitive.Content
         ref={ref}
+        onOpenAutoFocus={(event) => {
+          returnFocus.current = document.activeElement;
+          onOpenAutoFocus?.(event);
+        }}
+        onCloseAutoFocus={(event) => {
+          onCloseAutoFocus?.(event);
+          if (!event.defaultPrevented && returnFocus.current?.isConnected) {
+            event.preventDefault();
+            returnFocus.current.focus();
+          }
+        }}
         className={cn(
-          "fixed left-1/2 top-1/2 z-50 grid max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-xl border bg-background p-6 shadow-lg",
+          "app-dialog fixed z-50",
+          fullscreen
+            ? "app-dialog--fullscreen"
+            : "app-dialog--centered w-[calc(100%-2rem)] max-w-lg",
           className,
         )}
         {...props}
       >
-        {children}
-        <Primitive.Close className="absolute right-4 top-4 rounded-sm opacity-70 hover:opacity-100 focus-visible:ring-2 focus-visible:ring-ring">
-          <X className="size-4" />
+        {header && <div className="app-dialog__header">{header}</div>}
+        <div className="app-dialog__body">{children}</div>
+        {footer && <div className="app-dialog__footer">{footer}</div>}
+        <Primitive.Close className="app-dialog__close">
+          <X className="size-8" strokeWidth={4} strokeLinecap="square" aria-hidden="true" />
           <span className="sr-only">Close</span>
         </Primitive.Close>
       </Primitive.Content>
     </Primitive.Portal>
-  ),
+    );
+  },
 );
 DialogContent.displayName = "DialogContent";

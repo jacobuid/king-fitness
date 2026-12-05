@@ -1,4 +1,4 @@
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv } from "vite";
 import tailwindcss from "@tailwindcss/vite";
 import { fileURLToPath } from "node:url";
 import appConfig from "./app.config.js";
@@ -93,7 +93,10 @@ function appMetadata() {
   };
 }
 
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  const environment = loadEnv(mode, fileURLToPath(new URL(".", import.meta.url)), "VITE_");
+  const proxyTarget = environment.VITE_API_PROXY_TARGET || appConfig.api.localTarget;
+  return {
   base:
     process.env.VITE_BASE_PATH ||
     (repository && !repository.endsWith(".github.io")
@@ -106,8 +109,8 @@ export default defineConfig({
     strictPort: true,
     proxy: {
       "/api": {
-        target: appConfig.api.localTarget,
-        changeOrigin: false,
+        target: proxyTarget,
+        changeOrigin: true,
         configure(proxy) {
           proxy.on("proxyReq", (proxyRequest) => {
             proxyRequest.setHeader("Origin", "http://localhost:5173");
@@ -130,6 +133,7 @@ export default defineConfig({
           "verify-email",
           "forgot-password",
           "private",
+          "home",
         ]) {
           this.emitFile({
             type: "asset",
@@ -140,4 +144,5 @@ export default defineConfig({
       },
     },
   ],
+  };
 });

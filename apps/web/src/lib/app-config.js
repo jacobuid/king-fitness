@@ -7,6 +7,7 @@ export const appConfig = {
   storageKey: `app-theme:${import.meta.env.BASE_URL}`,
   api: {
     ...settings.api,
+    enabled: import.meta.env.DEV || Boolean(import.meta.env.VITE_API_URL || settings.api.url),
     url: import.meta.env.VITE_API_URL || (import.meta.env.DEV ? "" : settings.api.url),
   },
   auth: {

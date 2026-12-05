@@ -53,7 +53,6 @@ if (!bucket) {
 }
 
 const keyPrefix = process.env.B2_KEY_PREFIX || 'media-worker-'
-const keyPrefix = process.env.B2_KEY_PREFIX || 'media-worker-'
 const runtimeKey = await api('b2_create_key', {
   accountId: auth.accountId,
   keyName: `${keyPrefix}${Date.now()}`,

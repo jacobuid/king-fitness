@@ -7,18 +7,17 @@ export const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/90",
-        outline:
-          "border border-input bg-background hover:bg-accent hover:text-accent-foreground",
+        default: "fitness-button fitness-button--primary",
+        "primary-solid": "fitness-button fitness-button--primary-solid",
+        outline: "fitness-button fitness-button--secondary",
         ghost: "hover:bg-accent hover:text-accent-foreground",
-        secondary:
-          "bg-secondary text-secondary-foreground hover:bg-secondary/80",
+        secondary: "fitness-button fitness-button--secondary",
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {
-        default: "h-10 px-4 py-2",
-        sm: "h-9 px-3",
-        lg: "h-12 px-6",
+        default: "h-11 px-4 py-2.5",
+        sm: "h-10 px-3",
+        lg: "h-13 px-6",
         icon: "size-10",
       },
     },

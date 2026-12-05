@@ -11,14 +11,12 @@ import {
   useNavigate,
 } from "react-router-dom";
 import {
-  Crown,
-  ShieldCheck,
-  Layers,
   UserRound,
   LogOut,
-  ChevronDown,
-  Mail,
+  Settings,
   LockKeyhole,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,7 +24,6 @@ import { Label } from "@/components/ui/label";
 import {
   Card,
   CardHeader,
-  CardTitle,
   CardDescription,
   CardContent,
 } from "@/components/ui/card";
@@ -46,7 +43,13 @@ import {
 } from "@/components/ui/dialog";
 import { appConfig } from "@/lib/app-config";
 import { ThemeProvider } from "@/components/theme-provider";
+import { ProfileSelection } from "@/components/profile-selection";
+import { SiteHome } from "@/components/site-home";
+import { ToastProvider } from "@/components/ui/toast";
+import { useFormValidation } from "@/hooks/use-form-validation";
 import { ThemeToggle } from "@/components/theme-toggle";
+import "@fontsource/bebas-neue/latin-400.css";
+import "@fontsource-variable/inter";
 import "./style.css";
 
 const paths = {
@@ -61,10 +64,36 @@ const passwordHelp =
   "Use 8–128 characters with uppercase, lowercase, a number, and a special character.";
 
 function Field({ name, label, type = "text", ...props }) {
+  const [visible, setVisible] = useState(false);
+  const password = type === "password";
+  const Icon = name === "email" ? UserRound : LockKeyhole;
   return (
-    <div className="grid gap-2">
-      <Label htmlFor={name}>{label}</Label>
-      <Input id={name} name={name} type={type} required {...props} />
+    <div className="login-field">
+      <Label htmlFor={name} className="sr-only">{label}</Label>
+      <Input
+        icon={Icon}
+        id={name}
+        name={name}
+        type={password && visible ? "text" : type}
+        placeholder={label}
+        className={`login-field__input ${password ? "login-field__input--password" : ""}`}
+        required
+        {...props}
+      />
+      {password && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="login-field__toggle"
+          aria-label={visible ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`}
+          aria-pressed={visible}
+          aria-controls={name}
+          onClick={() => setVisible(!visible)}
+        >
+          {visible ? <EyeOff /> : <Eye />}
+        </Button>
+      )}
     </div>
   );
 }
@@ -82,6 +111,7 @@ function Message({ error, children }) {
 function Profile() {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -102,15 +132,13 @@ function Profile() {
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
-            variant="outline"
+            variant="ghost"
+            size="icon"
+            className="profiles__settings"
             aria-label="Open profile menu"
             disabled={busy}
           >
-            <span className="flex size-6 items-center justify-center rounded-full bg-muted text-xs text-foreground">
-              {user.email?.slice(0, 1).toUpperCase() || <UserRound />}
-            </span>
-            <span className="hidden sm:inline">Profile</span>
-            <ChevronDown />
+            <Settings aria-hidden="true" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
@@ -120,7 +148,21 @@ function Profile() {
               {user.email}
             </span>
           </DropdownMenuLabel>
+          <DropdownMenuLabel><ThemeToggle /></DropdownMenuLabel>
           <DropdownMenuSeparator />
+          <DropdownMenuItem
+            disabled={Boolean(location.state?.changingProfile)}
+            onSelect={() => navigate(paths.private, {
+              state: {
+                changingProfile: true,
+                returnTo: location.pathname + location.search + location.hash,
+                returnState: location.state,
+              },
+            })}
+          >
+            <UserRound />
+            Change profile
+          </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => setOpen(true)}>
             <UserRound />
             Account
@@ -148,13 +190,13 @@ function Profile() {
 }
 
 function Layout() {
-  const { isSignedIn } = useAuth();
   const location = useLocation();
   useEffect(() => {
     window.scrollTo(0, 0);
     const titles = {
-      "/": "Home",
-      [paths.private]: "Workspace",
+      "/": "Sign in",
+      [paths.private]: "Profiles",
+      "/page/home": "Home",
       [paths.verify]: "Verify email",
       [paths.forgot]: "Reset password",
       [paths.signin]: "Sign in",
@@ -162,136 +204,37 @@ function Layout() {
     const path = location.pathname.replace(/\/$/, "") || "/";
     document.title = `${titles[path] || "Page not found"} · ${appConfig.name}`;
   }, [location.pathname]);
+  if (![paths.private, "/page/home"].includes(location.pathname.replace(/\/$/, ""))) {
+    return <PublicAuth />;
+  }
+  return <Private />;
+}
+
+function PublicAuth() {
+  const base = import.meta.env.BASE_URL;
   return (
-    <div className="flex min-h-dvh flex-col">
-      <a href="#main" className="sr-only focus:not-sr-only focus:p-3">
-        Skip to content
+    <div
+      className="login-page"
+      style={{
+        "--login-mobile-background": `url("${base}images/bg-login-mobile.png")`,
+        "--login-tablet-background": `url("${base}images/bg-login-tablet.png")`,
+      }}
+    >
+      <a href="#main" className="login-page__skip sr-only focus:not-sr-only">
+        Skip to sign in
       </a>
-      <header className="border-b">
-        <div className="mx-auto flex h-20 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
-          <Link
-            to="/"
-            className="flex min-w-0 items-center gap-2 font-semibold tracking-tight"
-          >
-            <img src={appConfig.logoUrl} alt="" className="size-9 shrink-0" />
-            <span className="max-w-24 truncate sm:max-w-none">
-              {appConfig.name}
-            </span>
-          </Link>
-          <nav
-            aria-label="Main navigation"
-            className="flex shrink-0 items-center gap-2"
-          >
-            <ThemeToggle />
-            <Button asChild variant="ghost" className="hidden sm:inline-flex">
-              <Link to="/">Home</Link>
-            </Button>
-            {isSignedIn ? (
-              <>
-                <Button
-                  asChild
-                  variant="ghost"
-                  className="hidden sm:inline-flex"
-                >
-                  <Link to={paths.private}>Workspace</Link>
-                </Button>
-                <Profile />
-              </>
-            ) : (
-              <Button asChild>
-                <Link to={paths.signin}>Sign in</Link>
-              </Button>
-            )}
-          </nav>
-        </div>
-      </header>
-      <main id="main" className="flex flex-1 flex-col">
+      <main id="main" className="login-page__main">
+        <Link to="/" className="login-page__brand" aria-label={`${appConfig.name} home`}>
+          <img src={appConfig.logoUrl} alt={appConfig.name} />
+        </Link>
         <Routes>
-          <Route path="/" element={<Landing />} />
+          <Route path="/" element={<AuthPage mode="signin" />} />
           <Route path={paths.signin} element={<AuthPage mode="signin" />} />
           <Route path={paths.verify} element={<AuthPage mode="verify" />} />
           <Route path={paths.forgot} element={<AuthPage mode="forgot" />} />
-          <Route path={paths.private} element={<Private />} />
-          <Route
-            path="*"
-            element={
-              <div className="m-auto space-y-4 p-6 text-center">
-                <h1 className="text-3xl font-semibold">Page not found</h1>
-                <Button asChild>
-                  <Link to="/">Back to home</Link>
-                </Button>
-              </div>
-            }
-          />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
-      <footer className="border-t">
-        <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-3 px-6 py-6 text-sm text-muted-foreground">
-          <span>{appConfig.name}</span>
-          <span>A simple place to start something great.</span>
-        </div>
-      </footer>
-    </div>
-  );
-}
-
-function Landing() {
-  const { isSignedIn } = useAuth();
-  return (
-    <div className="mx-auto w-full max-w-6xl px-6 py-16 sm:py-24">
-      <section className="max-w-3xl">
-        <span className="rounded-full border bg-muted px-3 py-1 text-sm font-medium">
-          Your next idea starts here
-        </span>
-        <h1 className="mt-7 text-5xl font-semibold leading-[1.08] tracking-tight sm:text-7xl">
-          A strong foundation.
-          <br />
-          <span className="text-muted-foreground">Make it your own.</span>
-        </h1>
-        <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted-foreground">
-          {appConfig.description}
-        </p>
-        <div className="mt-8 flex flex-wrap gap-3">
-          <Button asChild size="lg">
-            <Link to={isSignedIn ? paths.private : paths.signin}>
-              {isSignedIn ? "Open workspace" : "Get started"}
-            </Link>
-          </Button>
-          <Button asChild size="lg" variant="outline">
-            <Link to={paths.verify}>Verify your email</Link>
-          </Button>
-        </div>
-      </section>
-      <section
-        aria-label="Features"
-        className="mt-20 grid gap-5 md:grid-cols-3"
-      >
-        {[
-          [
-            ShieldCheck,
-            "One account. All yours.",
-            "Sign in with your King Auth account and keep your identity in one place.",
-          ],
-          [
-            Layers,
-            "Space to make progress.",
-            "A private workspace that is ready for your ideas and your next steps.",
-          ],
-          [
-            Crown,
-            "Built to become yours.",
-            "A clean, flexible foundation that grows with your project.",
-          ],
-        ].map(([Icon, title, description]) => (
-          <Card key={title}>
-            <CardHeader>
-              <Icon className="mb-3 size-6 text-muted-foreground" />
-              <CardTitle>{title}</CardTitle>
-              <CardDescription>{description}</CardDescription>
-            </CardHeader>
-          </Card>
-        ))}
-      </section>
     </div>
   );
 }
@@ -300,6 +243,7 @@ function AuthPage({ mode }) {
   return <AuthForm key={mode} mode={mode} />;
 }
 function AuthForm({ mode }) {
+  const validate = useFormValidation();
   const {
     call,
     isSignedIn,
@@ -311,14 +255,13 @@ function AuthForm({ mode }) {
   const [stage, setStage] = useState("start");
   const [email, setEmail] = useState("");
   const [needsCode, setNeedsCode] = useState(false);
-  const [remember, setRemember] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const reset = mode === "forgot" && stage === "reset";
   const title =
     mode === "signin"
-      ? "Welcome back"
+      ? "Sign-in"
       : mode === "verify"
         ? "Verify your email"
         : reset
@@ -326,7 +269,7 @@ function AuthForm({ mode }) {
           : "Forgot your password?";
   const description =
     mode === "signin"
-      ? "Sign in to your workspace with King Auth."
+      ? "Sign in to your King Auth account."
       : mode === "verify"
         ? "Enter the six-digit code sent to your email address."
         : reset
@@ -335,12 +278,8 @@ function AuthForm({ mode }) {
   async function perform(event, action = "submit") {
     event.preventDefault();
     const form = event.currentTarget.closest("form") || event.currentTarget;
-    if (
-      action === "resend"
-        ? !form.elements.email.reportValidity()
-        : !form.reportValidity()
-    )
-      return;
+    const options = action === "resend" ? { fields: [form.elements.email] } : {};
+    if (!validate(form, options)) return;
     const data = Object.fromEntries(new FormData(form));
     setBusy(true);
     setError("");
@@ -366,7 +305,7 @@ function AuthForm({ mode }) {
           await call("sign-in/email", {
             email: data.email.trim(),
             password: data.password,
-            rememberMe: remember,
+            rememberMe: false,
             ...(needsCode ? { loginCode: data.loginCode } : {}),
           });
           navigate(paths.private, { replace: true });
@@ -419,18 +358,25 @@ function AuthForm({ mode }) {
   if (mode === "signin" && isSignedIn)
     return <Navigate to={paths.private} replace />;
   return (
-    <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-6 py-16">
-      <span className="mb-6 flex size-12 items-center justify-center rounded-xl bg-muted text-foreground">
-        {mode === "verify" ? <Mail /> : <LockKeyhole />}
-      </span>
-      <Card>
-        <CardHeader>
-          <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-          <CardDescription>{description}</CardDescription>
+    <div className="login-panel">
+      <Card className="login-panel__body">
+        <CardHeader className="login-panel__header">
+          <div className="login-panel__title-row">
+            <h1 className="login-panel__title">{title}</h1>
+            <span className="login-panel__slash" aria-hidden="true" />
+          </div>
+          <CardDescription className="login-panel__description">
+            {description}
+          </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="login-panel__content">
+          {mode === "signin" && isLoading && (
+            <p role="status" className="mb-4 text-sm text-muted-foreground">
+              Checking your session…
+            </p>
+          )}
           {stage !== "done" && (
-            <form onSubmit={perform} className="space-y-5">
+            <form noValidate onSubmit={perform} className="space-y-5">
               <fieldset
                 disabled={busy || (mode === "signin" && isLoading)}
                 className="space-y-5"
@@ -440,7 +386,7 @@ function AuthForm({ mode }) {
                   label="Email address"
                   type="email"
                   autoComplete="email"
-                  placeholder="you@example.com"
+                  placeholder="Email address"
                   defaultValue={email}
                 />
                 {(mode === "verify" || reset) && (
@@ -490,24 +436,17 @@ function AuthForm({ mode }) {
                     maxLength={6}
                   />
                 )}
-                {mode === "signin" && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    aria-pressed={remember}
-                    className="w-full"
-                    onClick={() => setRemember(!remember)}
-                  >
-                    {remember
-                      ? "Remember this device: on"
-                      : "Remember this device: off"}
-                  </Button>
-                )}
-                <Button type="submit" className="w-full">
+                <Button
+                  type="submit"
+                  variant={mode === "signin" ? "primary-solid" : "default"}
+                  className={`login-panel__submit w-full ${
+                    mode === "signin" ? "login-panel__submit--signin" : ""
+                  }`}
+                >
                   {busy
                     ? "Working…"
                     : mode === "signin"
-                      ? "Sign in"
+                      ? "Log In"
                       : mode === "verify"
                         ? "Verify email"
                         : reset
@@ -544,7 +483,10 @@ function AuthForm({ mode }) {
                 </Button>
               </div>
             )}
-          <div className="mt-6 flex flex-wrap justify-center gap-x-3 gap-y-1">
+          {mode === "signin" && (
+            <div className="login-panel__divider" aria-hidden="true"><span>or</span></div>
+          )}
+          <div className="login-panel__links">
             {mode !== "signin" && (
               <Button asChild variant="link" size="sm">
                 <Link to={paths.signin}>Back to sign in</Link>
@@ -553,25 +495,23 @@ function AuthForm({ mode }) {
             {mode === "signin" && (
               <>
                 <Button asChild variant="link" size="sm">
-                  <Link to={paths.forgot}>Forgot password?</Link>
+                  <Link to={paths.forgot}>Forgot Password?</Link>
                 </Button>
                 <Button asChild variant="link" size="sm">
-                  <Link to={paths.verify}>Verify email</Link>
+                  <Link to={paths.verify}>Verify Email</Link>
                 </Button>
               </>
             )}
           </div>
         </CardContent>
       </Card>
-      <p className="mt-6 text-center text-sm text-muted-foreground">
-        Powered by King Auth
-      </p>
     </div>
   );
 }
 
 function Private() {
   const { user, isSignedIn, isLoading, error, refresh } = useAuth();
+  const location = useLocation();
   if (isLoading)
     return (
       <p role="status" className="m-auto p-6">
@@ -589,34 +529,11 @@ function Private() {
       </div>
     );
   if (!isSignedIn) return <Navigate to={paths.signin} replace />;
-  return (
-    <div className="mx-auto w-full max-w-6xl px-6 py-16">
-      <p className="mb-3 text-sm font-medium text-muted-foreground">
-        YOUR WORKSPACE
-      </p>
-      <h1 className="text-4xl font-semibold tracking-tight">
-        Welcome, {user.name || user.email.split("@")[0]}.
-      </h1>
-      <p className="mt-4 text-muted-foreground">
-        You’re signed in. This is your space to build what comes next.
-      </p>
-      <Card className="mt-10">
-        <CardHeader>
-          <ShieldCheck className="mb-3 size-7 text-muted-foreground" />
-          <CardTitle>You’re all set</CardTitle>
-          <CardDescription>
-            Your King Auth account is connected. Open your profile in the top
-            right to view your account or log out.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
-            Your project starts here.
-          </div>
-        </CardContent>
-      </Card>
-    </div>
-  );
+  if (location.pathname.replace(/\/$/, "") === "/page/home") {
+    if (!location.state?.profile) return <Navigate to={paths.private} replace />;
+    return <SiteHome profile={location.state.profile} accountControl={<Profile />} />;
+  }
+  return <ProfileSelection user={user} accountControl={<Profile />} />;
 }
 
 createRoot(document.getElementById("root")).render(
@@ -627,7 +544,9 @@ createRoot(document.getElementById("root")).render(
       appPath={appConfig.basePath}
     >
       <ThemeProvider>
-        <Layout />
+        <ToastProvider>
+          <Layout />
+        </ToastProvider>
       </ThemeProvider>
     </AuthProvider>
   </BrowserRouter>,

@@ -1,11 +1,25 @@
 {
   "name": "king-bootstrap",
   "private": true,
-  "workspaces": ["apps/web", "services/api", "infrastructure/pulumi"],
+  "workspaces": [
+    "apps/web",
+    "services/api",
+    "infrastructure/pulumi"
+  ],
   "scripts": {
+    "lint": "eslint . --max-warnings 0",
+    "lint:fix": "npm run lint -- --fix",
     "build": "npm run build -w apps/web",
     "dev": "npm run dev -w apps/web",
     "api": "npm run dev -w services/api",
     "check": "npm run build && npm run check -w services/api"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-x": "^5.30.8",
+    "globals": "^17.15.0",
+    "typescript-eslint": "^8.74.0"
   }
 }

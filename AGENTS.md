@@ -96,20 +96,28 @@ or put tokens in URLs. All `VITE_*` values are public.
 - Node.js 24+, Git, npm workspaces. Run `npm ci`, then `npm run dev`.
 - Backend: `npm run api`; configure local Wrangler bindings/secrets and apply
   local D1 migrations before data-route testing. Do not use production data/secrets.
-- Local Vite serves port 5173 and proxies `/api` to the Worker on 8787. Use
+- Local Vite serves port 5173 and proxies `/api` to the hosted development Worker
+  configured in `apps/web/app.config.js`. Its separate D1 database is managed by
+  the Pulumi `dev` stack and `.github/workflows/api-dev.yml`. For optional local
+  Wrangler, set `VITE_API_PROXY_TARGET=http://127.0.0.1:8787`. Use
   `useApi()` from `apps/web/src/hooks/use-api.js` for authenticated JSON requests;
   do not duplicate token, timeout, or error handling in features.
 - Keep `package-lock.json` synchronized. In PowerShell use `npm.cmd`/`npx.cmd` if
   wrappers are blocked; do not change system execution policy.
-- Application/API changes: `npm run check` (frontend build + API type check).
+- Simple visual edits: `npm run lint -w apps/web`; skip builds and browser tests
+  unless the change introduces behavior or there is a specific concern to verify.
+- Application/API behavior changes: `npm run check` (frontend build + API type check).
 - Shared API helper: `npm run test:unit -w apps/web` (Node's test runner).
   Local proxy changes: `npm run test:proxy -w apps/web` (isolated upstream).
 - Auth, routing, account, or critical journey changes:
   `npm run test:e2e -w apps/web`. From `apps/web`, install Chromium with
   `npx playwright install chromium`, or use `PLAYWRIGHT_CHANNEL=chrome`.
   Mock auth; preserve tests against static hosting without an SPA fallback.
-- ESLint and Vitest are not configured. When needed, add dependencies/documented
-  scripts first; use ESLint React Hooks rules and meaningful Vitest logic/hook tests.
+- ESLint is configured in `eslint.config.mjs` for JavaScript, JSX, TypeScript,
+  React, and Hooks. Run `npm run lint` for the repository or
+  `npm run lint -w apps/web` for the frontend. Use `npm run lint:fix` for safe fixes.
+- Vitest is not configured. Add dependencies and a documented script before using it;
+  keep logic/hook tests meaningful.
 - Run `git diff --check`. Documentation-only edits do not need a build.
 - Resolve introduced failures; report checks run and specific blockers/skips.
   Review the diff for secrets/unrelated edits before finishing.
