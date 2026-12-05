@@ -2,7 +2,7 @@ name: API
 on:
   push:
     branches: [main]
-    paths: ['services/api/**', 'infrastructure/pulumi/**', 'scripts/configure-deployment.mjs', 'package.json', 'package-lock.json', '.github/workflows/api.yml']
+    paths: ['services/api/**', 'infrastructure/pulumi/**', 'scripts/configure-deployment.mjs', 'scripts/install-storage-secrets.mjs', 'package.json', 'package-lock.json', '.github/workflows/api.yml']
   workflow_dispatch:
 jobs:
   deploy:
@@ -38,8 +38,14 @@ jobs:
         env:
           D1_DATABASE_ID: ${{ steps.pulumi.outputs.databaseId }}
           PROJECT_SLUG: ${{ github.event.repository.name }}
-          B2_BUCKET: ${{ github.repository_owner }}-${{ github.event.repository.name }}
+          B2_BUCKET: ${{ vars.B2_BUCKET }}
+          B2_ENDPOINT: ${{ vars.B2_ENDPOINT }}
           WEB_ORIGIN: https://${{ github.repository_owner }}.github.io
       - run: npm run check -w services/api
       - run: npx wrangler d1 migrations apply DB --remote --config services/api/wrangler.jsonc
+      - name: Install private asset credentials
+        run: node scripts/install-storage-secrets.mjs
+        env:
+          B2_KEY_ID: ${{ secrets.B2_KEY_ID }}
+          B2_APPLICATION_KEY: ${{ secrets.B2_APPLICATION_KEY }}
       - run: npm run deploy -w services/api

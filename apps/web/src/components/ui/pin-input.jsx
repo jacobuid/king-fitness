@@ -52,7 +52,7 @@ export function PinInput({
             required={completeRequired}
             data-required-message={requiredMessage}
             data-pattern-message="Use numbers only for your PIN."
-            className="aspect-square h-auto max-h-24 min-h-12 w-full min-w-0 p-0 text-center text-2xl md:text-2xl"
+            className="aspect-square h-auto min-h-12 w-full min-w-0 p-0 text-center text-5xl md:text-5xl"
             value={digit}
             onFocus={(event) => event.target.select()}
             onChange={(event) => change(index, event.target.value)}

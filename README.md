@@ -60,6 +60,26 @@ Weight, height, age, and the preferred measurement units use
 `0005_profile_measurements.sql`. Weight and height are stored in pounds and total
 inches; the forms convert to kilograms and centimeters when metric is selected.
 
+The Workouts library starts with Air Squats. Search and filters cover muscle group,
+equipment, and difficulty; favorites and plans are saved per profile. Apply
+`0007_exercise_library.sql` with the other migrations. Exercise illustrations are
+private B2 objects; the API returns short-lived signed image URLs. The three
+provided poses loop automatically in the order 1–2–3–2–1 (a still image is used
+when reduced motion is enabled).
+
+Storage deployments use repository variables `B2_ENDPOINT` and `B2_BUCKET`, and
+encrypted secrets `B2_KEY_ID` and `B2_APPLICATION_KEY`. Use a read-only key scoped
+to `workouts/`. To upload another exercise's provided illustrations, set bootstrap
+B2 credentials and the bucket in the environment, then run:
+
+```sh
+node scripts/upload-exercise-assets.mjs "path/to/exercise-folder" exercise-id
+```
+
+The folder must contain `man`, `woman`, `boy`, and `girl` PNGs named
+`{avatar}-{exercise-id}-{1,2,3}.png`. Uploading validates PNGs, skips unchanged files,
+and retries temporary storage errors. Add new exercise metadata in a new migration.
+
 ## Build
 
 For quick JavaScript, JSX, and TypeScript checks, run `npm run lint`.

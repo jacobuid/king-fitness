@@ -75,6 +75,113 @@ test("every route loads directly and refreshes on static project-path hosting", 
   }
 });
 
+test("exercise library filters, favorites, animates, and saves exercises to plans", async ({ page }) => {
+  await mockAuth(page);
+  await page.clock.install();
+  const exercise = {
+    id: "air-squats", name: "Air Squats", muscleGroup: "Legs", equipment: "Bodyweight",
+    difficulty: "Beginner", primaryMuscles: ["Quadriceps", "Glutes"],
+    secondaryMuscles: ["Hamstrings", "Core", "Calves"], favorite: false,
+    instructions: ["Stand with feet shoulder-width apart.", "Lower with control and stand tall."],
+    formTips: ["Keep your knees tracking with your toes."],
+    images: [1, 2, 3].map((frame) => `https://exercise-assets.test/man-${frame}.svg`),
+  };
+  const plans = [];
+  await page.route("https://exercise-assets.test/**", (route) => route.fulfill({
+    contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><circle cx="50" cy="50" r="30" fill="red"/></svg>',
+  }));
+  await page.route("https://fitness-api.test/api/exercises**", (route) => {
+    const request = route.request();
+    if (request.method() === "PUT") {
+      expect(request.postDataJSON().profileId).toBe("owner:test-user");
+      exercise.favorite = request.postDataJSON().favorite;
+      return route.fulfill({ json: { favorite: exercise.favorite } });
+    }
+    return route.fulfill({ json: [exercise] });
+  });
+  await page.route("https://fitness-api.test/api/plans**", (route) => {
+    const request = route.request();
+    if (request.method() === "POST") {
+      const body = request.postDataJSON();
+      expect(body.profileId).toBe("owner:test-user");
+      const plan = { id: "plan-1", name: body.name,
+        exercises: [{ id: body.exerciseId, name: "Air Squats" }] };
+      plans.push(plan);
+      return route.fulfill({ status: 201, json: plan });
+    }
+    return route.fulfill({ json: plans });
+  });
+  await page.goto(base + "/page/signin");
+  await page.getByLabel("Email address").fill("test@example.com");
+  await page.getByLabel("Password", { exact: true }).fill("Existing-password1!");
+  await page.getByRole("button", { name: "Log In", exact: true }).click();
+  await page.getByRole("button", { name: "Tester Owner" }).click();
+  const navigation = page.getByRole("navigation", { name: "Main navigation" });
+  await navigation.getByRole("link", { name: "Workouts", exact: true }).click();
+  await expect(page.getByRole("button", { name: "View Air Squats" })).toBeVisible();
+  await page.getByLabel("Search exercises").fill("quadriceps");
+  await expect(page.getByRole("status")).toHaveText("1 exercise");
+  await page.getByLabel("Difficulty", { exact: true }).selectOption("Advanced");
+  await expect(page.getByText("No exercises found", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Clear filters" }).click();
+  await page.getByRole("button", { name: "Favorite Air Squats", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Favorite Air Squats", exact: true }))
+    .toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Favorites", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText("1 exercise");
+  await page.getByRole("button", { name: "View Air Squats" }).click();
+  const detail = page.getByRole("dialog", { name: "Air Squats", exact: true });
+  await expect(detail.getByText("Quadriceps, Glutes", { exact: true })).toBeVisible();
+  await expect(detail.getByRole("heading", { name: "Proper form" })).toBeVisible();
+  const frames = detail.locator(".exercise-illustration__frame");
+  const initial = await frames.evaluateAll((nodes) => nodes.findIndex((node) => node.dataset.active === "true"));
+  await page.clock.runFor(700);
+  await expect.poll(() => frames.evaluateAll((nodes) =>
+    nodes.findIndex((node) => node.dataset.active === "true"))).not.toBe(initial);
+  await detail.getByRole("button", { name: "Add to plan", exact: true }).click();
+  const picker = page.getByRole("dialog", { name: "Add to a plan" });
+  await picker.getByLabel("Plan name").fill("Leg day");
+  await picker.getByRole("button", { name: "Create plan & add" }).click();
+  await expect(picker).toHaveCount(0);
+  await detail.getByRole("button", { name: "Close", exact: true }).click();
+  await navigation.getByRole("link", { name: "Plans", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Leg day", exact: true })).toBeVisible();
+  await expect(page.getByText("Air Squats", { exact: true })).toBeVisible();
+  await navigation.getByRole("link", { name: "Workouts", exact: true }).click();
+  await page.getByRole("button", { name: "Add to plan", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Leg day · Added" })).toBeDisabled();
+});
+
+test("bottom navigation preserves the profile and opens the settings drawer", async ({ page }) => {
+  await mockAuth(page);
+  await page.goto(base + "/page/signin");
+  await page.getByLabel("Email address").fill("test@example.com");
+  await page.getByLabel("Password", { exact: true }).fill("Existing-password1!");
+  await page.getByRole("button", { name: "Log In", exact: true }).click();
+  await expect(page.getByRole("navigation", { name: "Main navigation" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Tester Owner" }).click();
+  const navigation = page.getByRole("navigation", { name: "Main navigation" });
+  for (const name of ["Plans", "Workouts", "Start workout", "Progress"]) {
+    await navigation.getByRole("link", { name, exact: true }).click();
+    await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
+    await expect(navigation.getByRole("link", { name, exact: true }))
+      .toHaveAttribute("aria-current", "page");
+  }
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Progress", exact: true })).toBeVisible();
+  for (const width of [390, 820]) {
+    await page.setViewportSize({ width, height: 900 });
+    await navigation.getByRole("button", { name: "More", exact: true }).click();
+    const drawer = page.getByRole("dialog", { name: "Settings", exact: true });
+    await expect(drawer.getByRole("button", { name: "Account", exact: true })).toBeVisible();
+    await expect.poll(async () => Math.round((await drawer.boundingBox()).y)).toBe(0);
+    const bounds = await drawer.boundingBox();
+    expect(Math.round(bounds.width)).toBe(width < 768 ? width : width / 2);
+    await page.keyboard.press("Escape");
+    await expect(drawer).toHaveCount(0);
+  }
+});
+
 test("sign in, refresh private page, account menu, and logout", async ({
   page,
 }) => {

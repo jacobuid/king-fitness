@@ -17,6 +17,7 @@ import {
   LockKeyhole,
   Eye,
   EyeOff,
+  Ellipsis,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,13 +29,12 @@ import {
   CardContent,
 } from "@/components/ui/card";
 import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuItem,
-} from "@/components/ui/dropdown-menu";
+  Sheet,
+  SheetTrigger,
+  SheetContent,
+  SheetTitle,
+  SheetDescription,
+} from "@/components/ui/sheet";
 import {
   Dialog,
   DialogContent,
@@ -108,11 +108,12 @@ function Message({ error, children }) {
   ) : null;
 }
 
-function Profile() {
+function Profile({ bottomNavigation = false }) {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [open, setOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function logout() {
@@ -129,50 +130,65 @@ function Profile() {
   }
   return (
     <div className="relative">
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
+      <Sheet open={settingsOpen} onOpenChange={setSettingsOpen}>
+        <SheetTrigger asChild>
           <Button
             variant="ghost"
-            size="icon"
-            className="profiles__settings"
-            aria-label="Open profile menu"
+            size={bottomNavigation ? "default" : "icon"}
+            className={bottomNavigation ? "bottom-nav__item" : "profiles__settings"}
+            aria-label={bottomNavigation ? "More" : "Open profile menu"}
             disabled={busy}
           >
-            <Settings aria-hidden="true" />
+            {bottomNavigation ? <><Ellipsis aria-hidden="true" /><span>More</span></>
+              : <Settings aria-hidden="true" />}
           </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuLabel>
+        </SheetTrigger>
+        <SheetContent>
+          <SheetTitle className="app-dialog__title">Settings</SheetTitle>
+          <SheetDescription className="sr-only">
+            Manage your profile, account, and appearance.
+          </SheetDescription>
+          <div className="space-y-1">
             <span className="block">Signed in as</span>
             <span className="block max-w-64 truncate font-normal text-muted-foreground">
               {user.email}
             </span>
-          </DropdownMenuLabel>
-          <DropdownMenuLabel><ThemeToggle /></DropdownMenuLabel>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem
+          </div>
+          <div className="flex items-center justify-between border-b border-border pb-3">
+            <span>Appearance</span><ThemeToggle />
+          </div>
+          <Button variant="ghost" className="justify-start"
             disabled={Boolean(location.state?.changingProfile)}
-            onSelect={() => navigate(paths.private, {
-              state: {
-                changingProfile: true,
-                returnTo: location.pathname + location.search + location.hash,
-                returnState: location.state,
-              },
-            })}
+            onClick={() => {
+              setSettingsOpen(false);
+              navigate(paths.private, {
+                state: {
+                  changingProfile: true,
+                  returnTo: location.pathname + location.search + location.hash,
+                  returnState: location.state,
+                },
+              });
+            }}
           >
             <UserRound />
             Change profile
-          </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => setOpen(true)}>
+          </Button>
+          <Button variant="ghost" className="justify-start" onClick={() => {
+            setSettingsOpen(false);
+            setOpen(true);
+          }}>
             <UserRound />
             Account
-          </DropdownMenuItem>
-          <DropdownMenuItem disabled={busy} onSelect={logout}>
+          </Button>
+          <Button variant="ghost" className="justify-start" disabled={busy} onClick={async () => {
+            await logout();
+            setSettingsOpen(false);
+          }}>
             <LogOut />
             Logout
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+          </Button>
+        </SheetContent>
+      </Sheet>
       <div className="absolute right-0 top-12 w-64">
         <Message error>{error}</Message>
       </div>
@@ -531,7 +547,11 @@ function Private() {
   if (!isSignedIn) return <Navigate to={paths.signin} replace />;
   if (location.pathname.replace(/\/$/, "") === "/page/home") {
     if (!location.state?.profile) return <Navigate to={paths.private} replace />;
-    return <SiteHome profile={location.state.profile} accountControl={<Profile />} />;
+    return <SiteHome
+      profile={location.state.profile}
+      accountControl={<Profile />}
+      moreControl={<Profile bottomNavigation />}
+    />;
   }
   return <ProfileSelection user={user} accountControl={<Profile />} />;
 }

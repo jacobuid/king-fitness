@@ -1,0 +1,76 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { database } from "./helpers/database.mjs";
+import { exerciseRequest } from "../src/exercises.ts";
+import { profileRequest } from "../src/profiles.ts";
+
+function request(db, path, method = "GET", body, user = "user-1") {
+  return exerciseRequest(new Request(`https://api.test/api${path}`, {
+    method, ...(body ? { body: JSON.stringify(body) } : {}),
+  }), db, user, async (key) => `https://assets.test/${key}`);
+}
+
+test("exercise library filters, signs only catalog images, and scopes favorites to profiles", async () => {
+  const { db, sql } = database();
+  try {
+    sql.exec("INSERT INTO profiles(id,user_id,name) VALUES('member-1','user-1','Sarah')");
+    const query = "/exercises?profileId=owner:user-1&avatar=woman";
+    const rows = await (await request(db, query)).json();
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].id, "air-squats");
+    assert.equal(rows[0].favorite, false);
+    assert.deepEqual(rows[0].primaryMuscles, ["Quadriceps", "Glutes"]);
+    assert.equal(rows[0].images.length, 3);
+    assert.ok(rows[0].images.every((url) => url.startsWith(
+      "https://assets.test/workouts/air-squats/woman-air-squats-")));
+    assert.equal((await (await request(db, query + "&q=QUADRICEPS&equipment=Bodyweight")).json()).length, 1);
+    assert.equal((await (await request(db, query + "&difficulty=Advanced")).json()).length, 0);
+    assert.equal((await request(db, "/exercises?profileId=member-1", "GET", undefined, "user-2")).status, 404);
+    assert.equal((await request(db, query + "../invalid")).status, 400);
+    assert.equal((await request(db, "/exercises/air-squats/favorite", "PUT", {
+      profileId: "owner:user-1", favorite: "true",
+    })).status, 400);
+    const favorite = { profileId: "owner:user-1", favorite: true };
+    assert.equal((await request(db, "/exercises/air-squats/favorite", "PUT", favorite)).status, 200);
+    assert.equal((await (await request(db, query)).json())[0].favorite, true);
+    assert.equal((await (await request(db, "/exercises?profileId=member-1")).json())[0].favorite, false);
+    await request(db, "/exercises/air-squats/favorite", "PUT", { ...favorite, favorite: false });
+    assert.equal((await (await request(db, query)).json())[0].favorite, false);
+  } finally { sql.close(); }
+});
+
+test("plans save exercises atomically, prevent duplicates, and enforce owner and profile isolation", async () => {
+  const { db, sql } = database();
+  try {
+    sql.exec("INSERT INTO profiles(id,user_id,name) VALUES('member-1','user-1','Sarah')");
+    const draft = { profileId: "member-1", name: "Leg day", exerciseId: "air-squats" };
+    for (const invalid of [{ ...draft, name: " " }, { ...draft, exerciseId: "missing" }]) {
+      assert.equal((await request(db, "/plans", "POST", invalid)).status, 400);
+    }
+    assert.equal((await request(db, "/plans", "POST", draft, "user-2")).status, 404);
+    const created = await (await request(db, "/plans", "POST", draft)).json();
+    const saved = await (await request(db, "/plans?profileId=member-1")).json();
+    assert.deepEqual(saved[0].exercises, [{ id: "air-squats", name: "Air Squats" }]);
+    const path = `/plans/${created.id}/exercises`;
+    assert.equal((await request(db, path, "POST", draft)).status, 200);
+    assert.equal(sql.prepare("SELECT count(*) AS n FROM plan_exercises").get().n, 1);
+    assert.equal((await request(db, path, "POST", { ...draft, profileId: "owner:user-1" })).status, 404);
+    assert.equal((await request(db, path, "POST", { ...draft, profileId: "owner:user-2" }, "user-2")).status, 404);
+    await request(db, "/exercises/air-squats/favorite", "PUT", {
+      profileId: "member-1", favorite: true,
+    });
+    const deleted = await profileRequest(new Request("https://api.test/api/profiles/member-1", {
+      method: "DELETE",
+    }), db, "user-1");
+    assert.equal(deleted.status, 200);
+    for (const table of ["workout_plans", "plan_exercises", "exercise_favorites"]) {
+      assert.equal(sql.prepare(`SELECT count(*) AS n FROM ${table}`).get().n, 0);
+    }
+    sql.exec(`CREATE TRIGGER reject_exercise BEFORE INSERT ON plan_exercises
+      BEGIN SELECT RAISE(ABORT, 'Simulated failure'); END`);
+    await assert.rejects(() => request(db, "/plans", "POST", {
+      ...draft, profileId: "owner:user-1",
+    }));
+    assert.equal(sql.prepare("SELECT count(*) AS n FROM workout_plans").get().n, 0);
+  } finally { sql.close(); }
+});

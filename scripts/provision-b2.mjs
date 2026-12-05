@@ -25,8 +25,8 @@ async function api(operation, body) {
 const listed = await api('b2_list_buckets', { accountId: auth.accountId, bucketName })
 let bucket = listed.buckets?.find(item => item.bucketName === bucketName)
 const corsRules = [{
-  corsRuleName: 'kingVideosWebPlayback',
-  allowedOrigins: [webOrigin],
+  corsRuleName: 'kingFitnessAssetDownloads',
+  allowedOrigins: (process.env.WEB_ORIGINS || webOrigin).split(',').map(value => value.trim()),
   allowedHeaders: ['range'],
   allowedOperations: ['b2_download_file_by_id', 'b2_download_file_by_name'],
   exposeHeaders: ['content-length', 'content-range', 'content-type'],
@@ -58,6 +58,7 @@ const runtimeKey = await api('b2_create_key', {
   keyName: `${keyPrefix}${Date.now()}`,
   capabilities: ['listBuckets', 'listFiles', 'readFiles'],
   bucketIds: [bucket.bucketId],
+  namePrefix: process.env.B2_FILE_PREFIX || undefined,
 })
 
 const keys = await api('b2_list_keys', { accountId: auth.accountId, maxKeyCount: 10000 })

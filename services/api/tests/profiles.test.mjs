@@ -1,43 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DatabaseSync } from "node:sqlite";
-import { readFileSync, readdirSync } from "node:fs";
+import { database } from "./helpers/database.mjs";
 import { profileRequest } from "../src/profiles.ts";
-
-function database() {
-  const sql = new DatabaseSync(":memory:");
-  const migrations = new URL("../migrations/", import.meta.url);
-  for (const name of readdirSync(migrations).filter((file) => file.endsWith(".sql")).sort()) {
-    sql.exec(readFileSync(new URL(name, migrations), "utf8"));
-  }
-  const db = {
-    prepare(query) {
-      let values = [];
-      const statement = {
-        bind(...args) { values = args; return statement; },
-        first() { return sql.prepare(query).get(...values) || null; },
-        run() { return { meta: sql.prepare(query).run(...values) }; },
-        all() { return { results: sql.prepare(query).all(...values) }; },
-        execute() {
-          return query.trim().startsWith("SELECT") ? statement.all() : statement.run();
-        },
-      };
-      return statement;
-    },
-    batch(commands) {
-      sql.exec("BEGIN");
-      try {
-        const result = commands.map((command) => command.execute());
-        sql.exec("COMMIT");
-        return result;
-      } catch (error) {
-        sql.exec("ROLLBACK");
-        throw error;
-      }
-    },
-  };
-  return { db, sql };
-}
 
 function request(db, path, method = "GET", body, user = "user-1") {
   return profileRequest(new Request(`https://api.test/api/profiles${path}`, {

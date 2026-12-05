@@ -189,12 +189,18 @@ export async function profileRequest(request: Request, db: D1Database, userId: s
     if (owner) return json({ error: 'The owner profile cannot be deleted.' }, 403)
     const owned = 'SELECT id FROM profiles WHERE id = ? AND user_id = ?'
     const results = await db.batch([
+      db.prepare(`DELETE FROM plan_exercises WHERE plan_id IN
+        (SELECT id FROM workout_plans WHERE user_id = ? AND profile_id = ?)`).bind(userId, id),
+      db.prepare('DELETE FROM workout_plans WHERE user_id = ? AND profile_id = ?').bind(userId, id),
+      db.prepare('DELETE FROM exercise_favorites WHERE user_id = ? AND profile_id = ?')
+        .bind(userId, id),
       db.prepare(`DELETE FROM progress WHERE profile_id IN (${owned})`).bind(id, userId),
       db.prepare(`DELETE FROM favorites WHERE profile_id IN (${owned})`).bind(id, userId),
       db.prepare('DELETE FROM profile_settings WHERE profile_id = ? AND user_id = ?').bind(id, userId),
       db.prepare('DELETE FROM profiles WHERE id = ? AND user_id = ?').bind(id, userId),
     ])
-    return results[3].meta.changes ? json({ ok: true }) : json({ error: 'Profile not found' }, 404)
+    return results[results.length - 1].meta.changes
+      ? json({ ok: true }) : json({ error: 'Profile not found' }, 404)
   }
   return null
 }
