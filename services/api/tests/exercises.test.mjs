@@ -20,6 +20,8 @@ test("exercise library filters, signs only catalog images, and scopes favorites 
     assert.equal(rows[0].id, "air-squats");
     assert.equal(rows[0].favorite, false);
     assert.deepEqual(rows[0].primaryMuscles, ["Quadriceps", "Glutes"]);
+    assert.ok(rows[0].secondaryMuscles.includes("Lower back"));
+    assert.ok(rows[0].secondaryMuscles.includes("Shoulders (arms held forward)"));
     assert.equal(rows[0].images.length, 3);
     assert.ok(rows[0].images.every((url) => url.startsWith(
       "https://assets.test/workouts/air-squats/woman-air-squats-")));
