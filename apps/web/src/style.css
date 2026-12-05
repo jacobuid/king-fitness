@@ -817,6 +817,12 @@
   translate: none;
 }
 
+@media (min-width: 768px) {
+  .app-dialog--fullscreen {
+    inset: 10dvh 10vw;
+  }
+}
+
 .app-dialog--fullscreen .app-dialog__body {
   display: block;
   min-height: 0;
