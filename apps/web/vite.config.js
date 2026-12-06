@@ -149,6 +149,7 @@ export default defineConfig(({ mode }) => {
           "workouts/lateral-shuffle",
           "workouts/lunges",
           "workouts/vertical-hopps",
+          "workouts/knee-crunches",
         ]) {
           this.emitFile({
             type: "asset",

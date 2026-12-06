@@ -16,7 +16,7 @@ test("exercise library filters, signs only catalog images, and scopes favorites 
     sql.exec("INSERT INTO profiles(id,user_id,name) VALUES('member-1','user-1','Sarah')");
     const query = "/exercises?profileId=owner:user-1&avatar=woman";
     const rows = await (await request(db, query)).json();
-    assert.equal(rows.length, 4);
+    assert.equal(rows.length, 5);
     assert.equal(rows[0].id, "air-squats");
     assert.equal(rows[0].favorite, false);
     assert.deepEqual(rows[0].primaryMuscles, ["Quadriceps", "Glutes"]);
@@ -42,6 +42,14 @@ test("exercise library filters, signs only catalog images, and scopes favorites 
     assert.equal(hops.sprite.frameHeight, 887);
     assert.equal(hops.sprite.src,
       "https://assets.test/workouts/vertical-hopps/woman-vertical-hopps.png");
+    const crunches = rows.find((row) => row.id === "knee-crunches");
+    assert.deepEqual(crunches.primaryMuscles, ["Abdominals"]);
+    assert.equal(crunches.sprite.frameCount, 2);
+    assert.equal(crunches.sprite.duration, 1600);
+    assert.equal(crunches.sprite.src,
+      "https://assets.test/workouts/knee-crunches/woman-knee-crunches.png");
+    const core = await (await request(db, query + "&muscle=Core")).json();
+    assert.deepEqual(core.map((row) => row.id), ["knee-crunches"]);
     assert.equal((await (await request(db, query + "&q=QUADRICEPS&equipment=Bodyweight")).json()).length, 4);
     assert.equal((await (await request(db, query + "&difficulty=Advanced")).json()).length, 0);
     assert.equal((await request(db, "/exercises?profileId=member-1", "GET", undefined, "user-2")).status, 404);
