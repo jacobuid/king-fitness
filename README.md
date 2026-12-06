@@ -85,6 +85,43 @@ The folder must contain `man`, `woman`, `boy`, and `girl` PNGs named
 `{avatar}-{exercise-id}-{1,2,3}.png`. Uploading validates PNGs, skips unchanged files,
 and retries temporary storage errors. Add new exercise metadata in a new migration.
 
+### Sprite animations
+
+`ExerciseAnimation` (`apps/web/src/components/exercise-animation.jsx`) plays a
+transparent PNG or WebP containing equal-sized horizontal frames using CSS
+`background-position` and `steps()`. It preloads and decodes the sheet before
+displaying it, preserves the frame aspect ratio, and honors reduced motion.
+
+```jsx
+<ExerciseAnimation
+  src={spriteUrl}
+  frameCount={4}
+  frameWidth={543}
+  frameHeight={724}
+  duration={1000}
+  playing={true}
+  reverse={false}
+  loop={true}
+  label="Lateral Shuffle demonstration"
+/>
+```
+
+`duration` is milliseconds per pass (default 1000). `playing={false}` pauses at
+the current frame. `reverse={true}` alternates forward and backward passes;
+`loop={false}` runs one pass and holds the final frame. Playing and looping default
+to true; reverse defaults to false. Change only `src` for different character
+illustrations with the same frame dimensions.
+
+Lateral Shuffle uses four 543 × 724 frames per character, with metadata in
+`0009_lateral_shuffle.sql`. Its list tile shows frame 3 without animation; details
+animate the sheet. Upload the supplied four PNG sheets with:
+
+```sh
+node scripts/upload-exercise-assets.mjs "path/to/Lateral Shuffle" lateral-shuffle --sprite
+```
+
+Sheet filenames are `{avatar}-lateral-shuffle.png` for man, woman, boy, and girl.
+
 ## Build
 
 For quick JavaScript, JSX, and TypeScript checks, run `npm run lint`.

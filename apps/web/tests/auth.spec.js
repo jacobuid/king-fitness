@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import config from "../app.config.js";
+import { spriteSheet } from "./fixtures/sprite-sheet.mjs";
 
 const base = "/king-bootstrap";
 const identity = {
@@ -180,6 +181,70 @@ test("exercise library filters, favorites, animates, and saves exercises to plan
   await navigation.getByRole("link", { name: "Workouts", exact: true }).click();
   await page.getByRole("button", { name: "Add to plan", exact: true }).click();
   await expect(page.getByRole("button", { name: "Leg day · Added" })).toBeDisabled();
+});
+
+test("sprite exercise preloads, steps without blending, holds its last frame, and stays proportional", async ({ page }) => {
+  await mockAuth(page);
+  let releaseImage;
+  const imageReady = new Promise((resolve) => { releaseImage = resolve; });
+  await page.route("https://exercise-assets.test/shuffle.png", async (route) => {
+    await imageReady;
+    await route.fulfill({ contentType: "image/png", body: spriteSheet() });
+  });
+  await page.route("https://fitness-api.test/api/exercises**", (route) => route.fulfill({ json: [{
+    id: "lateral-shuffle", name: "Lateral Shuffle", muscleGroup: "Legs", equipment: "Bodyweight",
+    difficulty: "Beginner", primaryMuscles: ["Glutes", "Quadriceps"],
+    secondaryMuscles: ["Core"], instructions: ["Stay low and step sideways."],
+    formTips: ["Do not cross your feet."], images: [], favorite: false,
+    sprite: { src: "https://exercise-assets.test/shuffle.png", frameCount: 4,
+      frameWidth: 543, frameHeight: 724, duration: 1000, reverse: true, loop: false },
+  }] }));
+  await page.goto(base + "/page/signin");
+  await page.getByLabel("Email address").fill("test@example.com");
+  await page.getByLabel("Password", { exact: true }).fill("Existing-password1!");
+  await page.getByRole("button", { name: "Log In", exact: true }).click();
+  await page.getByRole("button", { name: "Tester Owner" }).click();
+  await page.getByRole("link", { name: "Workouts", exact: true }).click();
+  await page.getByRole("link", { name: "View Lateral Shuffle" }).click();
+  const animation = page.locator(".exercise-animation");
+  await expect(animation).toHaveAttribute("data-status", "loading");
+  expect(await animation.evaluate((node) => getComputedStyle(node).backgroundImage)).toBe("none");
+  releaseImage();
+  await expect(animation).toHaveAttribute("data-status", "ready");
+  const styles = await animation.evaluate((node) => {
+    const css = getComputedStyle(node);
+    return { timing: css.animationTimingFunction, duration: css.animationDuration,
+      direction: css.animationDirection, iterations: css.animationIterationCount };
+  });
+  expect(styles.timing).toContain("jump-none");
+  expect(styles.duration).toBe("1s");
+  expect(styles.direction).toBe("alternate");
+  expect(styles.iterations).toBe("1");
+  const positions = await animation.evaluate((node) => {
+    const animation = node.getAnimations()[0];
+    animation.pause();
+    return [0, 250, 500, 750, 1000, 1500].map((time) => {
+      animation.currentTime = time;
+      return parseFloat(getComputedStyle(node).backgroundPositionX);
+    });
+  });
+  for (const [index, expected] of [0, 100 / 3, 200 / 3, 100, 100, 100].entries()) {
+    expect(positions[index]).toBeCloseTo(expected, 3);
+  }
+  for (const width of [390, 820, 1280]) {
+    await page.setViewportSize({ width, height: 1000 });
+    const bounds = await animation.boundingBox();
+    expect(bounds.width / bounds.height).toBeCloseTo(543 / 724, 2);
+    expect(bounds.width).toBeLessThan(width);
+  }
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(animation).toHaveCSS("animation-name", "none");
+  await page.getByRole("link", { name: "Back to Workouts" }).click();
+  await expect(page.locator(".exercise-animation")).toHaveAttribute("data-status", "ready");
+  await expect(page.locator(".exercise-animation")).toHaveCSS("animation-name", "none");
+  const still = await page.locator(".exercise-animation").evaluate((node) =>
+    parseFloat(getComputedStyle(node).backgroundPositionX));
+  expect(still).toBeCloseTo(200 / 3, 3);
 });
 
 test("bottom navigation preserves the profile and opens the settings drawer", async ({ page }) => {

@@ -2,6 +2,7 @@ type Exercise = {
   id: string; name: string; muscle_group: string; equipment: string; difficulty: string;
   primary_muscles: string; secondary_muscles: string; instructions: string; form_tips: string;
   media_prefix: string; favorite: number;
+  sprite_config: string | null;
 }
 const json = (body: unknown, status = 200) => Response.json(body, { status })
 const avatars = ['man', 'woman', 'boy', 'girl']
@@ -50,15 +51,22 @@ export async function exerciseRequest(
         (!url.searchParams.get('equipment') || row.equipment === url.searchParams.get('equipment')) &&
         (!url.searchParams.get('difficulty') || row.difficulty === url.searchParams.get('difficulty'))
     })
-    return json(await Promise.all(rows.map(async (row) => ({
-      id: row.id, name: row.name, muscleGroup: row.muscle_group, equipment: row.equipment,
-      difficulty: row.difficulty, favorite: Boolean(row.favorite),
-      primaryMuscles: JSON.parse(row.primary_muscles),
-      secondaryMuscles: JSON.parse(row.secondary_muscles),
-      instructions: JSON.parse(row.instructions), formTips: JSON.parse(row.form_tips),
-      images: await Promise.all([1, 2, 3].map((frame) =>
-        signImage(`${row.media_prefix}/${avatar}-${row.id}-${frame}.png`))),
-    }))))
+    return json(await Promise.all(rows.map(async (row) => {
+      const sprite = row.sprite_config ? JSON.parse(row.sprite_config) : null
+      const format = sprite?.format === 'webp' ? 'webp' : 'png'
+      return {
+        id: row.id, name: row.name, muscleGroup: row.muscle_group, equipment: row.equipment,
+        difficulty: row.difficulty, favorite: Boolean(row.favorite),
+        primaryMuscles: JSON.parse(row.primary_muscles),
+        secondaryMuscles: JSON.parse(row.secondary_muscles),
+        instructions: JSON.parse(row.instructions), formTips: JSON.parse(row.form_tips),
+        images: sprite ? [] : await Promise.all([1, 2, 3].map((frame) =>
+          signImage(`${row.media_prefix}/${avatar}-${row.id}-${frame}.png`))),
+        sprite: sprite ? { ...sprite,
+          src: await signImage(`${row.media_prefix}/${avatar}-${row.id}.${format}`),
+        } : null,
+      }
+    })))
   }
   const favorite = path.match(/^\/api\/exercises\/([^/]+)\/favorite$/)
   if (favorite && request.method === 'PUT') {

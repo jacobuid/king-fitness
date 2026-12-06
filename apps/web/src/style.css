@@ -1221,15 +1221,77 @@
 }
 
 .workouts-library__grid--exercises .exercise-illustration {
-  height: clamp(160px, 40vw, 300px);
+  --illustration-height: clamp(160px, 40vw, 300px);
 }
 
 .exercise-illustration {
+  --illustration-height: 300px;
   position: relative;
   width: 100%;
-  height: 300px;
+  height: var(--illustration-height);
   overflow: hidden;
   background: radial-gradient(ellipse at bottom, #27272a, #080808 75%);
+}
+
+.exercise-illustration--sprite {
+  display: grid;
+  place-items: center;
+}
+
+.exercise-illustration--sprite .exercise-animation {
+  width: min(100%, calc(var(--illustration-height) * var(--sprite-aspect)));
+}
+
+.exercise-animation {
+  position: relative;
+  width: 100%;
+  max-width: var(--sprite-width);
+  aspect-ratio: var(--sprite-ratio);
+  overflow: hidden;
+  background-repeat: no-repeat;
+  background-size: calc(var(--sprite-frames) * 100%) 100%;
+  background-position: 0% 0%;
+}
+
+.exercise-animation[data-status="ready"][data-multiple="true"] {
+  animation-name: exercise-sprite-frames;
+  animation-duration: var(--sprite-duration);
+  /* Include both endpoint frames without ever stepping beyond the sheet. */
+  animation-timing-function: steps(var(--sprite-frames), jump-none);
+  animation-direction: var(--sprite-direction);
+  animation-iteration-count: var(--sprite-iterations);
+  animation-fill-mode: both;
+  animation-play-state: var(--sprite-play-state);
+}
+
+.exercise-animation.exercise-animation--still[data-status="ready"] {
+  animation: none;
+  background-position: var(--sprite-still-position, 0%) 0%;
+}
+
+.exercise-animation__status {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 12px;
+  color: var(--muted-foreground);
+  font-size: 14px;
+  text-align: center;
+}
+
+@keyframes exercise-sprite-frames {
+  from { background-position: 0% 0%; }
+  to { background-position: 100% 0%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .exercise-animation[data-status="ready"][data-multiple="true"] {
+    animation: none;
+  }
 }
 
 .exercise-illustration__frame {
@@ -1344,9 +1406,9 @@
   }
 
   .exercise-detail .exercise-illustration {
+    --illustration-height: 420px;
     position: sticky;
     top: 0;
-    height: 420px;
   }
 }
 
