@@ -12,7 +12,7 @@ type WorkoutExercise = {
 }
 
 function workoutExercises(value: unknown): WorkoutExercise[] | null {
-  if (!Array.isArray(value) || value.length < 1 || value.length > 100) return null
+  if (!Array.isArray(value) || value.length > 100) return null
   const result: WorkoutExercise[] = []
   const ids = new Set<string>()
   for (const entry of value) {
@@ -23,7 +23,7 @@ function workoutExercises(value: unknown): WorkoutExercise[] | null {
       workSeconds: entry.workSeconds ?? null, restSeconds: entry.restSeconds ?? 0,
     }
     for (const [key, maximum] of [
-      ['sets', 999], ['reps', 9999], ['workSeconds', 86400], ['restSeconds', 86400],
+      ['sets', 999], ['reps', 9999], ['workSeconds', 86399], ['restSeconds', 86399],
     ] as const) {
       const number = item[key]
       if (number === null && key !== 'restSeconds') continue
@@ -135,7 +135,7 @@ export async function exerciseRequest(
       return json({ error: 'Enter a workout name up to 60 characters.' }, 400)
     }
     const items = workoutExercises(body.exercises)
-    if (!items) return json({ error: 'Add 1–100 unique exercises with valid sets, reps, and times.' }, 400)
+    if (!items) return json({ error: 'Use up to 100 unique exercises with valid sets, reps, and times.' }, 400)
     const id = editPlan ? decodeURIComponent(editPlan[1]) : crypto.randomUUID()
     if (editPlan && !await db.prepare(`SELECT id FROM workout_plans
       WHERE id = ? AND user_id = ? AND profile_id = ?`).bind(id, userId, profileId).first()) {

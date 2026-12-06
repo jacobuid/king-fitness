@@ -10,13 +10,16 @@ import { useExerciseLibrary } from "@/hooks/use-exercise-library";
 import { useFormValidation } from "@/hooks/use-form-validation";
 import { useToast } from "@/components/ui/toast";
 
+const timerSeconds = (value) => value === null
+  ? null : Number(value);
+
 function draftExercise(exercise) {
   return {
     id: exercise.id, name: exercise.name,
     sets: exercise.sets == null ? null : String(exercise.sets),
     reps: exercise.reps == null ? null : String(exercise.reps),
     workSeconds: exercise.workSeconds == null ? null : String(exercise.workSeconds),
-    restSeconds: String(exercise.restSeconds ?? 0),
+    restSeconds: exercise.restSeconds > 0 ? String(exercise.restSeconds) : null,
   };
 }
 
@@ -29,14 +32,27 @@ export function WorkoutEditor({ profile, workout, onClose, onSaved }) {
   const [items, setItems] = useState(() => (workout?.exercises ?? []).map(draftExercise));
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState(false);
+  const [activeDeleteId, setActiveDeleteId] = useState(null);
   const available = exercises.filter((exercise) =>
     !items.some((item) => item.id === exercise.id) &&
     exercise.name.toLowerCase().includes(search.trim().toLowerCase()));
 
   function move(index, direction) {
     setItems((current) => {
+      if (index + direction < 0 || index + direction >= current.length) return current;
       const next = [...current];
       [next[index], next[index + direction]] = [next[index + direction], next[index]];
+      return next;
+    });
+  }
+
+  function reorder(id, targetId) {
+    setItems((current) => {
+      const from = current.findIndex((item) => item.id === id);
+      const to = current.findIndex((item) => item.id === targetId);
+      if (from < 0 || to < 0 || from === to) return current;
+      const next = [...current];
+      next.splice(to, 0, next.splice(from, 1)[0]);
       return next;
     });
   }
@@ -48,9 +64,13 @@ export function WorkoutEditor({ profile, workout, onClose, onSaved }) {
       notify({ title: "Workout name", message: "Enter a workout name." });
       return;
     }
-    if (!items.length) {
-      notify({ title: "Exercises", message: "Add at least one exercise to your workout." });
-      return;
+    for (const item of items) {
+      for (const [field, label] of [["workSeconds", "Work timer"], ["restSeconds", "Rest timer"]]) {
+        if (item[field] !== null && timerSeconds(item[field]) === 0) {
+          notify({ title: label, message: `${item.name}: enter at least 1 second or switch the timer off.` });
+          return;
+        }
+      }
     }
     setBusy(true);
     try {
@@ -61,7 +81,7 @@ export function WorkoutEditor({ profile, workout, onClose, onSaved }) {
           profileId: profile.id, name: name.trim(),
           exercises: items.map((item) => ({
             id: item.id, sets: number(item.sets), reps: number(item.reps),
-            workSeconds: number(item.workSeconds), restSeconds: Number(item.restSeconds),
+            workSeconds: timerSeconds(item.workSeconds), restSeconds: timerSeconds(item.restSeconds) ?? 0,
           })),
         },
       });
@@ -94,13 +114,17 @@ export function WorkoutEditor({ profile, workout, onClose, onSaved }) {
             </div>
             <section className="grid gap-4" aria-label="Workout exercises">
               <h2 className="text-2xl">Your exercises</h2>
-              {!items.length && <p className="text-muted-foreground">Add exercises below to get started.</p>}
+              {!items.length && <p className="text-muted-foreground">
+                Save now and add exercises later. Add at least one before starting this workout.
+              </p>}
               {items.map((item, index) => <WorkoutExerciseFields key={item.id}
-                item={item} index={index} count={items.length}
+                item={item} index={index} disabled={busy}
+                activeDeleteId={activeDeleteId} onActivateDelete={setActiveDeleteId}
                 onChange={(updated) => setItems((current) => current.map((entry) =>
                   entry.id === item.id ? updated : entry))}
                 onRemove={() => setItems((current) => current.filter((entry) => entry.id !== item.id))}
-                onMove={(direction) => move(index, direction)} />)}
+                onMove={(direction) => move(index, direction)}
+                onReorder={(targetId) => reorder(item.id, targetId)} />)}
             </section>
             <section className="grid gap-3" aria-label="Add exercises">
               <h2 className="text-2xl">Add exercises</h2>

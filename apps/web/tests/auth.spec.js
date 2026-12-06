@@ -18,6 +18,23 @@ async function fillPin(page, label, value) {
   for (let index = 0; index < 4; index++) await inputs.nth(index).fill(value[index] || "");
 }
 
+async function touchDrag(page, client, start, end, hold = 0) {
+  await client.send("Input.dispatchTouchEvent", {
+    type: "touchStart", touchPoints: [{ x: start.x, y: start.y }],
+  });
+  if (hold) await page.waitForTimeout(hold);
+  for (let step = 1; step <= 10; step++) {
+    await client.send("Input.dispatchTouchEvent", {
+      type: "touchMove", touchPoints: [{
+        x: start.x + (end.x - start.x) * step / 10,
+        y: start.y + (end.y - start.y) * step / 10,
+      }],
+    });
+    await page.waitForTimeout(16);
+  }
+  await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+}
+
 async function mockAuth(page, overrides = {}) {
   const requests = [];
   await page.route("https://fitness-api.test/api/**", (route) => route.fulfill({ json: [] }));
@@ -82,9 +99,12 @@ test("workout editor saves optional targets and exercise order without running a
   let editor = page.getByRole("dialog", { name: "Create workout", exact: true });
   await editor.getByLabel("Workout name", { exact: true }).fill("Strength and core");
   await editor.getByRole("button", { name: "Save workout", exact: true }).click();
-  await expect(page.getByText("Add at least one exercise to your workout.", { exact: true }))
-    .toBeVisible();
-  expect(writes).toBe(0);
+  await expect(editor).toHaveCount(0);
+  expect(writes).toBe(1);
+  expect(saved.exercises).toEqual([]);
+  await expect(page.getByText("0 exercises", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Edit Strength and core" }).click();
+  editor = page.getByRole("dialog", { name: "Edit workout", exact: true });
   await editor.getByRole("button", { name: "Air Squats", exact: true }).click();
   await editor.getByRole("button", { name: "Plank", exact: true }).click();
   let squats = editor.getByRole("region", { name: "Air Squats", exact: true });
@@ -93,34 +113,99 @@ test("workout editor saves optional targets and exercise order without running a
   await squats.getByLabel("Number of sets", { exact: true }).fill("3");
   await squats.getByRole("switch", { name: "Has reps", exact: true }).click();
   await squats.getByLabel("Number of reps", { exact: true }).fill("12");
-  await squats.getByLabel("Rest time (seconds)", { exact: true }).fill("45");
+  await expect(squats.getByLabel("Rest time", { exact: true })).toBeDisabled();
+  await squats.getByRole("switch", { name: "Rest timer", exact: true }).click();
+  await squats.getByLabel("Rest time", { exact: true }).click();
+  let timer = page.getByRole("dialog", { name: "Rest time", exact: true });
+  await timer.getByLabel("Minutes", { exact: true }).selectOption("2");
+  await timer.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(squats.getByLabel("Rest time", { exact: true })).toHaveValue("00:00:30");
+  await squats.getByLabel("Rest time", { exact: true }).click();
+  timer = page.getByRole("dialog", { name: "Rest time", exact: true });
+  await timer.getByLabel("Minutes", { exact: true }).selectOption("1");
+  await timer.locator(".duration-picker__scroll").nth(2).evaluate((element) => {
+    element.scrollTop = 45 * 44;
+  });
+  await expect(timer.getByLabel("Seconds", { exact: true })).toHaveValue("45");
+  await timer.getByRole("button", { name: "Set time", exact: true }).click();
   let plank = editor.getByRole("region", { name: "Plank", exact: true });
   await plank.getByRole("switch", { name: "Work timer", exact: true }).click();
-  await plank.getByLabel("Work time (seconds)", { exact: true }).fill("30");
-  await plank.getByRole("button", { name: "Move Plank up" }).click();
+  await plank.getByLabel("Work time", { exact: true }).press("Enter");
+  timer = page.getByRole("dialog", { name: "Work time", exact: true });
+  await timer.getByLabel("Seconds", { exact: true }).selectOption("0");
+  await expect(timer.getByRole("button", { name: "Set time", exact: true })).toBeDisabled();
+  await timer.getByLabel("Hours", { exact: true }).selectOption("23");
+  await timer.getByLabel("Minutes", { exact: true }).selectOption("59");
+  await timer.getByLabel("Seconds", { exact: true }).selectOption("59");
+  await timer.getByRole("button", { name: "Set time", exact: true }).click();
+  await plank.getByRole("button", { name: "Collapse Plank" }).click();
+  await squats.getByRole("button", { name: "Collapse Air Squats" }).click();
+  await expect(plank.getByRole("switch", { name: "Work timer" })).toHaveCount(0);
+  const plankRow = editor.getByRole("group", { name: "Plank exercise controls", exact: true });
+  const squatRow = editor.getByRole("group", { name: "Air Squats exercise controls", exact: true });
+  await plankRow.scrollIntoViewIfNeeded();
+  let plankBounds = await plankRow.boundingBox();
+  let squatBounds = await squatRow.boundingBox();
+  await page.mouse.move(plankBounds.x + 50, plankBounds.y + plankBounds.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(1100);
+  await expect(plankRow).toHaveClass(/swipe-delete-row--reordering/);
+  await page.mouse.move(squatBounds.x + 50, squatBounds.y + squatBounds.height / 2 - 10,
+    { steps: 10 });
+  await expect(editor.getByRole("region", { name: "Workout exercises", exact: true })
+    .locator("[data-exercise-id]").first()).toHaveAttribute("data-exercise-id", "plank");
+  await page.mouse.up();
   await editor.getByRole("button", { name: "Save workout", exact: true }).click();
   await expect(editor).toHaveCount(0);
   expect(saved.exercises.map((item) => item.id)).toEqual(["plank", "air-squats"]);
-  expect(saved.exercises[0]).toMatchObject({ sets: null, reps: null, workSeconds: 30, restSeconds: 0 });
-  expect(saved.exercises[1]).toMatchObject({ sets: 3, reps: 12, workSeconds: null, restSeconds: 45 });
-  await expect(page.getByText("3 sets · 12 reps · 45s rest", { exact: true })).toBeVisible();
+  expect(saved.exercises[0]).toMatchObject({ sets: null, reps: null, workSeconds: 86399, restSeconds: 0 });
+  expect(saved.exercises[1]).toMatchObject({ sets: 3, reps: 12, workSeconds: null, restSeconds: 105 });
+  await expect(page.getByText("2 exercises", { exact: true })).toBeVisible();
   await page.setViewportSize({ width: 820, height: 1100 });
   await page.getByRole("button", { name: "Edit Strength and core" }).click();
   editor = page.getByRole("dialog", { name: "Edit workout", exact: true });
   squats = editor.getByRole("region", { name: "Air Squats", exact: true });
   await expect(squats.getByLabel("Number of reps", { exact: true })).toHaveValue("12");
+  await expect(squats.getByLabel("Rest time", { exact: true })).toHaveValue("00:01:45");
   await squats.getByRole("switch", { name: "Has reps", exact: true }).click();
-  await squats.getByRole("button", { name: "Remove Air Squats" }).click();
+  await squats.getByRole("button", { name: "Collapse Air Squats" }).click();
+  await editor.getByRole("button", { name: "Collapse Plank" }).click();
+  const touch = await page.context().newCDPSession(page);
+  await touch.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 1 });
+  const touchSquats = editor.getByRole("group", { name: "Air Squats exercise controls", exact: true });
+  const touchPlank = editor.getByRole("group", { name: "Plank exercise controls", exact: true });
+  await touchSquats.scrollIntoViewIfNeeded();
+  squatBounds = await touchSquats.boundingBox();
+  plankBounds = await touchPlank.boundingBox();
+  await touchDrag(page, touch,
+    { x: squatBounds.x + 60, y: squatBounds.y + squatBounds.height / 2 },
+    { x: plankBounds.x + 60, y: plankBounds.y + plankBounds.height / 2 - 10 }, 1100);
+  await expect(editor.getByRole("region", { name: "Workout exercises", exact: true })
+    .locator("[data-exercise-id]").first()).toHaveAttribute("data-exercise-id", "air-squats");
+  squatBounds = await touchSquats.boundingBox();
+  const start = { x: squatBounds.x + 140, y: squatBounds.y + squatBounds.height / 2 };
+  await touchDrag(page, touch, start, { x: start.x - 20, y: start.y });
+  await expect.poll(() => touchSquats.evaluate((element) =>
+    element.style.getPropertyValue("--swipe-delete-offset"))).toBe("0px");
+  await touchDrag(page, touch, start, { x: start.x - 90, y: start.y });
+  await expect.poll(() => touchSquats.evaluate((element) =>
+    element.style.getPropertyValue("--swipe-delete-offset"))).toBe("-80px");
+  await touchSquats.getByRole("button", { name: "Remove Air Squats" }).click();
+  await touch.send("Emulation.setTouchEmulationEnabled", { enabled: false });
   await editor.getByRole("button", { name: "Cancel", exact: true }).click();
-  expect(writes).toBe(1);
+  expect(writes).toBe(2);
   await page.getByRole("button", { name: "Edit Strength and core" }).click();
   squats = editor.getByRole("region", { name: "Air Squats", exact: true });
   await expect(squats.getByLabel("Number of reps", { exact: true })).toHaveValue("12");
   await squats.getByRole("switch", { name: "Has reps", exact: true }).click();
+  await expect(squats.getByRole("switch", { name: "Rest timer", exact: true }))
+    .toBeChecked();
+  await squats.getByRole("switch", { name: "Rest timer", exact: true }).click();
   await editor.getByRole("button", { name: "Save workout", exact: true }).click();
   await expect(editor).toHaveCount(0);
-  expect(writes).toBe(2);
+  expect(writes).toBe(3);
   expect(saved.exercises[1].reps).toBeNull();
+  expect(saved.exercises[1].restSeconds).toBe(0);
 });
 
 test("every route loads directly and refreshes on static project-path hosting", async ({
@@ -159,7 +244,7 @@ test("exercise library filters, favorites, animates, and saves exercises to plan
     formTips: ["Keep your knees tracking with your toes."],
     images: [1, 2, 3].map((frame) => `https://exercise-assets.test/man-${frame}.svg`),
   };
-  const plans = [];
+  const plans = [{ id: "empty-workout", name: "Build later", exercises: [] }];
   await page.route("https://exercise-assets.test/**", (route) => route.fulfill({
     contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><circle cx="50" cy="50" r="30" fill="red"/></svg>',
   }));
@@ -177,6 +262,10 @@ test("exercise library filters, favorites, animates, and saves exercises to plan
     if (request.method() === "POST") {
       const body = request.postDataJSON();
       expect(body.profileId).toBe("owner:test-user");
+      if (new URL(request.url()).pathname.endsWith("/empty-workout/exercises")) {
+        plans[0].exercises.push({ id: body.exerciseId, name: "Air Squats" });
+        return route.fulfill({ json: { ok: true } });
+      }
       const plan = { id: "plan-1", name: body.name,
         exercises: [{ id: body.exerciseId, name: "Air Squats" }] };
       plans.push(plan);
@@ -247,10 +336,18 @@ test("exercise library filters, favorites, animates, and saves exercises to plan
   await expect(page).toHaveURL(/\/page\/workouts$/);
   await navigation.getByRole("link", { name: "Workouts", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Leg day", exact: true })).toBeVisible();
-  await expect(page.getByText("1. Air Squats", { exact: true })).toBeVisible();
+  await expect(page.getByText("1 exercise", { exact: true })).toBeVisible();
   await navigation.getByRole("link", { name: "Exercises", exact: true }).click();
   await page.getByRole("button", { name: "Add to workout", exact: true }).click();
   await expect(page.getByRole("button", { name: "Leg day · Added" })).toBeDisabled();
+  await page.getByRole("dialog", { name: "Add to a workout" })
+    .getByRole("button", { name: "Build later", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Add to a workout" })).toHaveCount(0);
+  await navigation.getByRole("link", { name: "Workouts", exact: true }).click();
+  const later = page.getByRole("article").filter({
+    has: page.getByRole("heading", { name: "Build later", exact: true }),
+  });
+  await expect(later.getByText("1 exercise", { exact: true })).toBeVisible();
 });
 
 test("sprite exercise preloads, steps without blending, holds its last frame, and stays proportional", async ({ page }) => {

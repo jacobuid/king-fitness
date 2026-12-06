@@ -5,15 +5,6 @@ import { useApi } from "@/hooks/use-api";
 import { Button } from "@/components/ui/button";
 import { WorkoutEditor } from "@/components/form/workout-editor";
 
-function exerciseSummary(exercise) {
-  const parts = [];
-  if (exercise.sets != null) parts.push(`${exercise.sets} sets`);
-  if (exercise.reps != null) parts.push(`${exercise.reps} reps`);
-  if (exercise.workSeconds != null) parts.push(`${exercise.workSeconds}s work`);
-  if (exercise.restSeconds > 0) parts.push(`${exercise.restSeconds}s rest`);
-  return parts.join(" · ") || "No sets, reps, or timers configured";
-}
-
 export function PlansLibrary({ profile }) {
   const api = useApi();
   const [plans, setPlans] = useState([]);
@@ -45,18 +36,18 @@ export function PlansLibrary({ profile }) {
       {plans.length === 0 && <p className="workouts-library__empty">
         Create your first workout and choose the exercises you want to include.
       </p>}
-      <div className="workouts-library__grid">
+      <div className="workouts-library__grid workouts-library__grid--workouts">
         {plans.map((plan) => <article className="workout-plan" key={plan.id}>
-          <CalendarDays aria-hidden="true" /><h2>{plan.name}</h2>
-          <ol className="grid gap-3">
-            {plan.exercises.map((exercise, index) => <li key={exercise.id}>
-              <span>{index + 1}. {exercise.name}</span>
-              <span className="block text-sm text-muted-foreground">{exerciseSummary(exercise)}</span>
-            </li>)}
-          </ol>
-          <Button variant="secondary" className="mt-4"
+          <CalendarDays className="workout-plan__icon" aria-hidden="true" />
+          <div className="workout-plan__info">
+            <h2>{plan.name}</h2>
+            <p className="text-sm text-muted-foreground">
+              {plan.exercises.length} {plan.exercises.length === 1 ? "exercise" : "exercises"}
+            </p>
+          </div>
+          <Button variant="secondary" size="icon" className="size-12 shrink-0"
             aria-label={`Edit ${plan.name}`} onClick={() => setEditor({ workout: plan })}>
-            <Pencil aria-hidden="true" />Edit workout
+            <Pencil aria-hidden="true" />
           </Button>
         </article>)}
       </div>

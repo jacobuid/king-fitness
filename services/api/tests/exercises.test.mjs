@@ -18,10 +18,11 @@ test("workout configuration preserves order, optional targets, ownership, and at
       { id: "air-squats", sets: 3, reps: 12, workSeconds: null, restSeconds: 45 },
       { id: "plank", sets: null, reps: null, workSeconds: 30, restSeconds: 0 },
     ] };
-    for (const exercises of [[], [draft.exercises[0], draft.exercises[0]],
+    for (const exercises of [[draft.exercises[0], draft.exercises[0]],
       [{ id: "missing" }], [{ id: "plank", sets: 0 }], [{ id: "plank", reps: 1.5 }],
       [{ id: "plank", workSeconds: 0 }], [{ id: "plank", restSeconds: -1 }],
-      [{ id: "plank", sets: "3" }], [{ id: "plank", restSeconds: 86401 }]]) {
+      [{ id: "plank", sets: "3" }], [{ id: "plank", restSeconds: 86400 }],
+      [{ id: "plank", workSeconds: 86400 }]]) {
       assert.equal((await request(db, "/plans", "POST", { ...draft, exercises })).status, 400);
     }
     assert.equal(sql.prepare("SELECT count(*) AS n FROM workout_plans").get().n, 0);
@@ -35,7 +36,7 @@ test("workout configuration preserves order, optional targets, ownership, and at
     assert.equal((await request(db, path, "PUT", draft, "user-2")).status, 404);
     assert.equal((await request(db, path, "PUT", { ...draft, profileId: "member-1" })).status, 404);
     const edited = { ...draft, name: "Core first", exercises: [
-      { id: "plank", sets: 2, reps: null, workSeconds: 45, restSeconds: 30 },
+      { id: "plank", sets: 2, reps: null, workSeconds: 86399, restSeconds: 86399 },
       { id: "air-squats", sets: null, reps: null, workSeconds: null, restSeconds: 0 },
     ] };
     assert.equal((await request(db, path, "PUT", edited)).status, 200);
@@ -46,6 +47,28 @@ test("workout configuration preserves order, optional targets, ownership, and at
       BEGIN SELECT RAISE(ABORT, 'Simulated failure'); END`);
     await assert.rejects(() => request(db, path, "PUT", draft));
     assert.deepEqual(await read(), updated);
+  } finally { sql.close(); }
+});
+
+test("empty workouts can be created and remain after removing their final exercise", async () => {
+  const { db, sql } = database();
+  try {
+    const empty = { profileId: "owner:user-1", name: "Draft workout", exercises: [] };
+    const response = await request(db, "/plans", "POST", empty);
+    assert.equal(response.status, 201);
+    const workout = await response.json();
+    assert.deepEqual(workout.exercises, []);
+    const read = async () => (await (await request(db, "/plans?profileId=owner:user-1")).json())[0];
+    assert.deepEqual((await read()).exercises, []);
+    const path = `/plans/${workout.id}`;
+    assert.equal((await request(db, `${path}/exercises`, "POST", {
+      profileId: empty.profileId, exerciseId: "plank",
+    })).status, 200);
+    assert.equal((await read()).exercises.length, 1);
+    assert.equal((await request(db, path, "PUT", empty)).status, 200);
+    assert.deepEqual((await read()).exercises, []);
+    assert.equal(sql.prepare("SELECT count(*) AS n FROM workout_plans").get().n, 1);
+    assert.equal((await request(db, path, "PUT", empty, "user-2")).status, 404);
   } finally { sql.close(); }
 });
 
