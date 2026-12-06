@@ -102,7 +102,7 @@ function Message({ error, children }) {
   return children ? (
     <p
       role={error ? "alert" : "status"}
-      className={`text-sm leading-relaxed ${error ? "text-destructive" : "text-muted-foreground"}`}
+      className={`text-sm leading-relaxed ${error ? "text-destructive" : "text-success"}`}
     >
       {children}
     </p>

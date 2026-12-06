@@ -29,6 +29,7 @@ export function WorkoutEditor({ profile, workout, onClose, onSaved }) {
   const { notify } = useToast();
   const { exercises, loading, error, reload } = useExerciseLibrary(profile);
   const [name, setName] = useState(workout?.name ?? "");
+  const [description, setDescription] = useState(workout?.description ?? "");
   const [items, setItems] = useState(() => (workout?.exercises ?? []).map(draftExercise));
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState(false);
@@ -78,7 +79,7 @@ export function WorkoutEditor({ profile, workout, onClose, onSaved }) {
       await api(workout ? `/api/plans/${encodeURIComponent(workout.id)}` : "/api/plans", {
         method: workout ? "PUT" : "POST",
         json: {
-          profileId: profile.id, name: name.trim(),
+          profileId: profile.id, name: name.trim(), description: description.trim(),
           exercises: items.map((item) => ({
             id: item.id, sets: number(item.sets), reps: number(item.reps),
             workSeconds: timerSeconds(item.workSeconds), restSeconds: timerSeconds(item.restSeconds) ?? 0,
@@ -111,6 +112,11 @@ export function WorkoutEditor({ profile, workout, onClose, onSaved }) {
               <Label htmlFor="workout-name">Workout name</Label>
               <Input id="workout-name" required maxLength={60} placeholder="Workout name"
                 value={name} onChange={(event) => setName(event.target.value)} />
+            </div>
+            <div className="grid gap-3">
+              <Label htmlFor="workout-description">Description (optional)</Label>
+              <Input id="workout-description" maxLength={1000} placeholder="About this workout"
+                value={description} onChange={(event) => setDescription(event.target.value)} />
             </div>
             <section className="grid gap-4" aria-label="Workout exercises">
               <h2 className="text-2xl">Your exercises</h2>

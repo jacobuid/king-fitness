@@ -37,7 +37,10 @@ async function touchDrag(page, client, start, end, hold = 0) {
 
 async function mockAuth(page, overrides = {}) {
   const requests = [];
-  await page.route("https://fitness-api.test/api/**", (route) => route.fulfill({ json: [] }));
+  await page.route("https://fitness-api.test/api/**", (route) => route.fulfill({
+    json: new URL(route.request().url()).pathname === "/api/workout-results"
+      ? { totals: { workouts: 0, durationSeconds: 0, exercises: 0, sets: 0, reps: 0 }, workouts: [] } : [],
+  }));
   await page.route("https://kingauth.app/api/browser/**", async (route) => {
     const operation = new URL(route.request().url()).pathname.split(
       "/api/browser/",
@@ -71,6 +74,157 @@ async function mockAuth(page, overrides = {}) {
   });
   return requests;
 }
+
+test("guided workout searches routines, runs timers and sets, and saves results to Progress", async ({ page }) => {
+  await mockAuth(page);
+  await page.clock.install();
+  await page.setViewportSize({ width: 390, height: 900 });
+  const exercises = [
+    { id: "plank", name: "Plank", sets: 2, reps: null, workSeconds: 2, restSeconds: 1 },
+    { id: "air-squats", name: "Air Squats", sets: 2, reps: 5, workSeconds: null, restSeconds: 1 },
+    { id: "lunges", name: "Lunges", sets: null, reps: null, workSeconds: null, restSeconds: 0 },
+  ];
+  const workout = { id: "mixed", name: "Mixed routine", description: "My full body routine", exercises };
+  const empty = { id: "empty", name: "Draft routine", exercises: [] };
+  const extra = Array.from({ length: 22 }, (_, index) => ({
+    ...workout, id: `extra-${index}`, name: `Routine ${index + 1}`,
+  }));
+  let completed = null;
+  let saveAttempts = 0;
+  await page.route("https://fitness-api.test/api/plans**", (route) =>
+    route.fulfill({ json: [empty, ...extra, workout] }));
+  await page.route("https://fitness-api.test/api/exercises**", (route) => route.fulfill({ json:
+    exercises.map((exercise) => ({ ...exercise, instructions: ["Keep a steady posture."],
+      formTips: ["Move with control."], images: [1, 2, 3].map((frame) =>
+        `https://exercise-assets.test/${exercise.id}-${frame}.svg`) })),
+  }));
+  await page.route("https://exercise-assets.test/**", (route) => route.fulfill({
+    contentType: "image/svg+xml",
+    body: '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><circle cx="50" cy="50" r="30" fill="red"/></svg>',
+  }));
+  await page.route("https://fitness-api.test/api/workout-runs**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    const body = route.request().postDataJSON();
+    expect(body.profileId).toBe("owner:test-user");
+    if (path.endsWith("/complete")) {
+      saveAttempts++;
+      if (saveAttempts === 1) return route.fulfill({ status: 500, json: { error: "Try saving again" } });
+      expect(body).toMatchObject({ exercisesCompleted: 3, setsCompleted: 5, repsCompleted: 10 });
+      expect(body.durationSeconds).toBeLessThan(20);
+      completed = { ...workout, id: "run-1", status: "completed", completedAt: Date.now(), ...body };
+      return route.fulfill({ json: completed });
+    }
+    expect(body.workoutId).toBe("mixed");
+    return route.fulfill({ status: 201, json: { ...workout, id: "run-1",
+      startedAt: Date.now(), status: "active" } });
+  });
+  await page.route("https://fitness-api.test/api/workout-results**", (route) => route.fulfill({ json: {
+    totals: { workouts: 1, durationSeconds: completed?.durationSeconds ?? 0, exercises: 3, sets: 5, reps: 10 },
+    workouts: completed ? [completed] : [],
+  } }));
+  await page.goto(base + "/page/signin");
+  await page.getByLabel("Email address").fill("test@example.com");
+  await page.getByLabel("Password", { exact: true }).fill("Existing-password1!");
+  await page.getByRole("button", { name: "Log In", exact: true }).click();
+  await page.getByRole("button", { name: "Tester Owner" }).click();
+  await page.getByRole("link", { name: "Start workout", exact: true }).click();
+  await page.getByLabel("Search workouts").fill("Draft");
+  await page.getByRole("button", { name: "Select Draft routine" }).click();
+  await expect(page.getByRole("button", { name: "START!", exact: true })).toBeDisabled();
+  await page.getByRole("button", { name: "Change workout" }).click();
+  await page.getByLabel("Search workouts").fill("Mixed");
+  await page.getByRole("button", { name: "Select Mixed routine" }).click();
+  await expect(page.getByText("My full body routine", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "START!", exact: true }).click();
+  await expect(page.getByRole("navigation", { name: "Main navigation" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Plank", exact: true })).toBeVisible();
+  await page.clock.runFor(2100);
+  await expect(page.getByRole("heading", { name: "Rest", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Pause", exact: true }).click();
+  const frozen = await page.getByRole("timer", { name: "Rest remaining" }).textContent();
+  await page.clock.runFor(10000);
+  await expect(page.getByRole("timer", { name: "Rest remaining" })).toHaveText(frozen);
+  await page.getByRole("button", { name: "Resume", exact: true }).click();
+  await page.clock.runFor(1100);
+  await expect(page.getByRole("heading", { name: "Plank", exact: true })).toBeVisible();
+  await expect(page.getByText("Set 2 of 2", { exact: true })).toBeVisible();
+  await page.clock.runFor(2100);
+  await expect(page.getByRole("timer", { name: "Work remaining" })).toHaveText("00:00");
+  await page.getByRole("button", { name: "Complete", exact: true }).click();
+  await page.clock.runFor(1100);
+  await expect(page.getByRole("heading", { name: "Air Squats", exact: true })).toBeVisible();
+  await expect(page.getByText("5 Reps", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Next Set", exact: true }).click();
+  await page.clock.runFor(1100);
+  await page.getByRole("button", { name: "Complete", exact: true }).click();
+  await page.clock.runFor(1100);
+  await expect(page.getByRole("heading", { name: "Lunges", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Completed", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Workout complete!", exact: true })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Main navigation" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Finish Workout", exact: true })).toBeDisabled();
+  await page.getByRole("button", { name: "Retry saving", exact: true }).click();
+  await expect(page.getByText("Saved to Progress.", { exact: true })).toBeVisible();
+  expect(saveAttempts).toBe(2);
+  await page.getByRole("button", { name: "Finish Workout", exact: true }).click();
+  await page.getByRole("link", { name: "Progress", exact: true }).click();
+  await expect(page.getByText("1 workout completed", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Mixed routine", exact: true })).toBeVisible();
+});
+
+test("an active workout survives refresh and can be left without saving completion", async ({ page }) => {
+  await mockAuth(page);
+  const workout = { id: "manual", name: "Self paced", description: "", exercises: [
+    { id: "plank", name: "Plank", sets: null, reps: null, workSeconds: null, restSeconds: 0 },
+  ] };
+  const run = { ...workout, id: "resume-run", status: "active", startedAt: Date.now() };
+  let starts = 0;
+  let abandoned = false;
+  await page.route("https://fitness-api.test/api/plans**", (route) => route.fulfill({ json: [workout] }));
+  await page.route("https://fitness-api.test/api/exercises**", (route) => route.fulfill({ json: [
+    { ...workout.exercises[0], instructions: ["Brace your core."], formTips: [],
+      images: ["https://exercise-assets.test/1.svg", "https://exercise-assets.test/2.svg", "https://exercise-assets.test/3.svg"] },
+  ] }));
+  await page.route("https://exercise-assets.test/**", (route) => route.fulfill({
+    contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"/>',
+  }));
+  await page.route("https://fitness-api.test/api/workout-runs**", (route) => {
+    if (route.request().method() === "GET") return route.fulfill({ json: run });
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/abandon")) {
+      abandoned = true;
+      return route.fulfill({ json: { ok: true } });
+    }
+    expect(path).not.toContain("/complete");
+    starts++;
+    return route.fulfill({ status: 201, json: run });
+  });
+  await page.goto(base + "/page/signin");
+  await page.getByLabel("Email address").fill("test@example.com");
+  await page.getByLabel("Password", { exact: true }).fill("Existing-password1!");
+  await page.getByRole("button", { name: "Log In", exact: true }).click();
+  await page.getByRole("button", { name: "Tester Owner" }).click();
+  await page.getByRole("link", { name: "Start workout", exact: true }).click();
+  await page.getByRole("button", { name: "Select Self paced" }).click();
+  await page.getByRole("button", { name: "START!", exact: true }).click();
+  await page.getByRole("button", { name: "Pause", exact: true }).click();
+  page.on("dialog", (dialog) => dialog.accept());
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Resume", exact: true })).toBeVisible();
+  expect(starts).toBe(1);
+  await expect(page.getByRole("navigation", { name: "Main navigation" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Leave workout", exact: true }).click();
+  let confirm = page.getByRole("dialog", { name: "Leave this workout?" });
+  await confirm.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Resume", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Resume", exact: true }).click();
+  await page.getByRole("button", { name: "Leave workout", exact: true }).click();
+  confirm = page.getByRole("dialog", { name: "Leave this workout?" });
+  await confirm.getByRole("button", { name: "Leave workout", exact: true }).click();
+  await expect(page.getByLabel("Search workouts")).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Main navigation" })).toBeVisible();
+  expect(abandoned).toBe(true);
+});
 
 test("workout editor saves optional targets and exercise order without running a workout", async ({ page }) => {
   await mockAuth(page);

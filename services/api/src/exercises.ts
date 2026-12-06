@@ -112,9 +112,9 @@ export async function exerciseRequest(
     return json({ favorite: body.favorite })
   }
   if (path === '/api/plans' && request.method === 'GET') {
-    const { results: plans } = await db.prepare(`SELECT id, name, created_at AS createdAt
+    const { results: plans } = await db.prepare(`SELECT id, name, description, created_at AS createdAt
       FROM workout_plans WHERE user_id = ? AND profile_id = ? ORDER BY created_at DESC, id`)
-      .bind(userId, profileId).all<{ id: string; name: string; createdAt: string }>()
+      .bind(userId, profileId).all<{ id: string; name: string; description: string; createdAt: string }>()
     const { results: exercises } = await db.prepare(`SELECT pe.plan_id AS planId, e.id, e.name,
       pe.sets, pe.reps, pe.work_seconds AS workSeconds, pe.rest_seconds AS restSeconds
       FROM plan_exercises pe JOIN exercises e ON e.id = pe.exercise_id
@@ -131,6 +131,11 @@ export async function exerciseRequest(
   if ((path === '/api/plans' && request.method === 'POST' && body.exercises !== undefined) ||
     (editPlan && request.method === 'PUT')) {
     const name = typeof body.name === 'string' ? body.name.trim() : ''
+    const description = body.description === undefined ? undefined :
+      typeof body.description === 'string' ? body.description.trim() : null
+    if (description === null || (description?.length ?? 0) > 1000) {
+      return json({ error: 'Use a workout description up to 1000 characters.' }, 400)
+    }
     if (!name || name.length > 60) {
       return json({ error: 'Enter a workout name up to 60 characters.' }, 400)
     }
@@ -147,11 +152,12 @@ export async function exerciseRequest(
       return json({ error: 'Choose valid exercises.' }, 400)
     }
     const statements = editPlan ? [
-      db.prepare('UPDATE workout_plans SET name = ? WHERE id = ? AND user_id = ? AND profile_id = ?')
-        .bind(name, id, userId, profileId),
+      db.prepare(`UPDATE workout_plans SET name = ?, description = COALESCE(?, description)
+        WHERE id = ? AND user_id = ? AND profile_id = ?`)
+        .bind(name, description ?? null, id, userId, profileId),
       db.prepare('DELETE FROM plan_exercises WHERE plan_id = ?').bind(id),
-    ] : [db.prepare('INSERT INTO workout_plans(id,user_id,profile_id,name) VALUES(?,?,?,?)')
-      .bind(id, userId, profileId, name)]
+    ] : [db.prepare('INSERT INTO workout_plans(id,user_id,profile_id,name,description) VALUES(?,?,?,?,?)')
+      .bind(id, userId, profileId, name, description ?? '')]
     items.forEach((item, position) => {
       statements.push(db.prepare(`INSERT INTO plan_exercises
         (plan_id,exercise_id,position,sets,reps,work_seconds,rest_seconds) VALUES(?,?,?,?,?,?,?)`)

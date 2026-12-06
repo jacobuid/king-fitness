@@ -7,7 +7,7 @@ const sequence = [0, 1, 2, 1];
 // Align each airborne head with its grounded position in the 887px-wide frames.
 const hopsOffsets = { man: 18.8, woman: 37.9, boy: 43.1, girl: 83.1 };
 
-export function ExerciseIllustration({ exercise, className, animate = false }) {
+export function ExerciseIllustration({ exercise, className, animate = false, playing = true }) {
   if (exercise.sprite) {
     const { sprite } = exercise;
     const hopsAvatar = exercise.id === "vertical-hopps"
@@ -16,7 +16,7 @@ export function ExerciseIllustration({ exercise, className, animate = false }) {
     const frame = Math.min(2, sprite.frameCount - 1);
     const position = sprite.frameCount > 1 ? frame / (sprite.frameCount - 1) * 100 : 0;
     return <div className={cn("exercise-illustration exercise-illustration--sprite", className)}>
-      <ExerciseAnimation {...sprite} playing={animate}
+      <ExerciseAnimation {...sprite} playing={animate && playing}
         className={cn(
           !animate && "exercise-animation--still",
           animate && exercise.id === "lateral-shuffle" && "exercise-animation--shuffle",
@@ -32,7 +32,7 @@ export function ExerciseIllustration({ exercise, className, animate = false }) {
     </div>;
   }
   return <ExerciseFrames key={exercise.images[0]} exercise={exercise}
-    className={className} animate={animate} />;
+    className={className} animate={animate && playing} />;
 }
 
 function ExerciseFrames({ exercise, className, animate }) {

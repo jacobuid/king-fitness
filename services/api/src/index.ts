@@ -1,5 +1,6 @@
 import { profileRequest } from './profiles'
 import { exerciseRequest } from './exercises'
+import { workoutRunRequest } from './workout-runs'
 import { createKingAuthVerifier } from '@jacobuid/king-auth/verifier'
 import { AwsClient } from 'aws4fetch'
 
@@ -43,6 +44,8 @@ export default {
       if (profileResponse) return withCors(profileResponse, cors)
       const exerciseResponse = await exerciseRequest(request, env.DB, userId, (key) => b2Url(env, key))
       if (exerciseResponse) return withCors(exerciseResponse, cors)
+      const workoutRunResponse = await workoutRunRequest(request, env.DB, userId)
+      if (workoutRunResponse) return withCors(workoutRunResponse, cors)
       if ((path === '/api/library' || path === '/api/home' || path === '/api/search') && request.method === 'GET') {
         const search = (url.searchParams.get('q') || '').slice(0,100)
         const rows = await env.DB.prepare('SELECT * FROM media WHERE title LIKE ? ORDER BY created_at DESC LIMIT 200').bind(`%${search}%`).all<Media>()

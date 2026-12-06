@@ -36,7 +36,8 @@ export function ExercisePlanPicker({ exercise, profile, onClose }) {
       await api(plan ? `/api/plans/${encodeURIComponent(plan.id)}/exercises` : "/api/plans", {
         method: "POST", json: { profileId: profile.id, exerciseId: exercise.id, name: name.trim() },
       });
-      notify({ title: "Added to workout", message: `${exercise.name} added to ${plan?.name || name.trim()}.` });
+      notify({ variant: "success", title: "Added to workout",
+        message: `${exercise.name} added to ${plan?.name || name.trim()}.` });
       onClose();
     } catch (failure) { setError(failure.message); }
     finally { setBusy(false); }

@@ -1,12 +1,13 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import * as Primitive from "@radix-ui/react-toast";
-import { TriangleAlert, X } from "lucide-react";
+import { CircleCheck, TriangleAlert, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { fieldLabel, validationMessage } from "@/lib/form-validation";
 
 const ToastContext = createContext(null);
 
-// Durations are in milliseconds. autoClose: false keeps a toast until dismissed.
+// Use variant: "success" for completed actions. Durations are in milliseconds.
+// autoClose: false keeps a toast until dismissed.
 export function ToastProvider({ children, duration = 6000 }) {
   const [notifications, setNotifications] = useState([]);
   const exitTimers = useRef(new Map());
@@ -67,13 +68,16 @@ export function ToastProvider({ children, duration = 6000 }) {
             type="foreground"
             duration={notification.autoClose === false ? Infinity : notification.duration ?? duration}
             onOpenChange={(open) => { if (!open) dismiss(notification.id); }}
-            className={cn("app-toast", notification.className)}
+            className={cn("app-toast",
+              notification.variant === "success" && "app-toast--success", notification.className)}
             style={notification.style}
             onAnimationEnd={(event) => {
               if (event.target === event.currentTarget && !notification.open) remove(notification.id);
             }}
           >
-            <TriangleAlert className="app-toast__icon" aria-hidden="true" />
+            {notification.variant === "success"
+              ? <CircleCheck className="app-toast__icon" aria-hidden="true" />
+              : <TriangleAlert className="app-toast__icon" aria-hidden="true" />}
             <div className="app-toast__content">
               {notification.title && <Primitive.Title className="app-toast__title">
                 {notification.title}

@@ -189,6 +189,7 @@ export async function profileRequest(request: Request, db: D1Database, userId: s
     if (owner) return json({ error: 'The owner profile cannot be deleted.' }, 403)
     const owned = 'SELECT id FROM profiles WHERE id = ? AND user_id = ?'
     const results = await db.batch([
+      db.prepare('DELETE FROM workout_runs WHERE user_id = ? AND profile_id = ?').bind(userId, id),
       db.prepare(`DELETE FROM plan_exercises WHERE plan_id IN
         (SELECT id FROM workout_plans WHERE user_id = ? AND profile_id = ?)`).bind(userId, id),
       db.prepare('DELETE FROM workout_plans WHERE user_id = ? AND profile_id = ?').bind(userId, id),

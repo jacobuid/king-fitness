@@ -1,0 +1,76 @@
+import React, { useEffect, useState } from "react";
+import { Play } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { ProfileAvatar } from "@/components/profile-avatar";
+import { WorkoutSelection } from "@/components/workout-selection";
+import { WorkoutActive } from "@/components/workout-active";
+import { WorkoutCompleted } from "@/components/workout-completed";
+import { useWorkouts } from "@/hooks/use-workouts";
+import { useWorkoutSession } from "@/hooks/use-workout-session";
+import { useExerciseLibrary } from "@/hooks/use-exercise-library";
+import { estimateLabel } from "@/lib/workout-runner";
+
+export function StartWorkout({ profile, onActiveChange }) {
+  const workouts = useWorkouts(profile);
+  const library = useExerciseLibrary(profile);
+  const session = useWorkoutSession(profile);
+  const [selected, setSelected] = useState(null);
+  const active = Boolean(session.run && session.run.phase !== "complete");
+  useEffect(() => {
+    onActiveChange(active);
+    return () => onActiveChange(false);
+  }, [active, onActiveChange]);
+  useEffect(() => {
+    if (!active) return;
+    const timer = setInterval(library.reload, 240000);
+    return () => clearInterval(timer);
+  }, [active, library.reload]);
+
+  if (!session.ready) return <section className="workout-flow">
+    <h1>Start workout</h1><p role="status">Restoring your workout…</p>
+    {session.error && <div role="alert"><p>{session.error}</p>
+      <Button variant="secondary" onClick={() => window.location.reload()}>Retry</Button>
+    </div>}
+  </section>;
+  if (active) {
+    const config = session.run.session.exercises[session.run.index];
+    return <WorkoutActive run={session.run} now={session.now}
+      exercise={library.exercises.find((exercise) => exercise.id === config.id)}
+      action={session.action} abandon={session.abandon} error={session.error || library.error} />;
+  }
+  if (session.run?.phase === "complete") return <>
+    <ProfileAvatar avatar={profile.avatar} className="workout-flow__avatar" />
+    <WorkoutCompleted session={session} onFinish={() => { session.finish(); setSelected(null); }} />
+  </>;
+  return (
+    <section className="workout-flow">
+      <ProfileAvatar avatar={profile.avatar} className="workout-flow__avatar" />
+      <header><h1>Start workout</h1><p>Choose a workout to get started.</p></header>
+      {selected ? <>
+        <article className="workout-flow__ready">
+          <h2>{selected.name}</h2>
+          <p>{selected.description || "Your exercises, in your chosen order."}</p>
+          <div className="workout-flow__ready-stats">
+            <span>{selected.exercises.length} {selected.exercises.length === 1 ? "exercise" : "exercises"}</span>
+            <span>{estimateLabel(selected.exercises)}</span>
+          </div>
+        </article>
+        {!selected.exercises.length && <p role="status">
+          Add at least one exercise before starting this workout.
+        </p>}
+        <Button variant="ghost" className="workout-flow__start" disabled={session.starting ||
+          !selected.exercises.length || library.loading || Boolean(library.error)}
+          onClick={() => session.start(selected)}>
+          <span>{session.starting ? "Starting…" : "START!"}</span><Play aria-hidden="true" fill="currentColor" />
+        </Button>
+        <Button variant="secondary" disabled={session.starting} onClick={() => setSelected(null)}>
+          Change workout
+        </Button>
+        {library.error && <div role="alert"><p>{library.error}</p>
+          <Button variant="secondary" onClick={library.reload}>Retry exercises</Button>
+        </div>}
+      </> : <WorkoutSelection {...workouts} onSelect={setSelected} />}
+      {session.error && <p role="alert" className="text-destructive">{session.error}</p>}
+    </section>
+  );
+}

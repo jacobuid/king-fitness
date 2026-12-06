@@ -70,12 +70,19 @@ Weight, height, age, and the preferred measurement units use
 `0005_profile_measurements.sql`. Weight and height are stored in pounds and total
 inches; the forms convert to kilograms and centimeters when metric is selected.
 
-The Workouts library starts with Air Squats. Search and filters cover muscle group,
+The Exercises library starts with Air Squats. Search and filters cover muscle group,
 equipment, and difficulty; favorites and plans are saved per profile. Apply
 `0007_exercise_library.sql` with the other migrations. Exercise illustrations are
 private B2 objects; the API returns short-lived signed image URLs. List cards show
 image 3 as a still. On the exercise details page, the three provided poses loop
 automatically in the order 1–2–3–2–1 (a still image is used when reduced motion is enabled).
+
+Start Workout offers a searchable workout list, a ready screen, guided exercises,
+and a completion summary. Work and rest timers advance between sets automatically;
+self-paced exercises use manual completion. Duration estimates include configured
+timers and identify self-paced routines. The current run can recover after a refresh
+in the same browser tab. Completed results save per profile to Progress, with retry
+support that avoids duplicate history. Apply `0015_guided_workouts.sql` for this flow.
 
 The list lives at `/page/workouts`; exercise details have their own page, starting
 with `/page/workouts/air-squats`. Both require a signed-in session and selected

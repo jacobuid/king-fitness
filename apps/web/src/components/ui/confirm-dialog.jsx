@@ -12,6 +12,7 @@ export function ConfirmDialog({
   busy = false,
   disabled = false,
   error,
+  busyLabel = "Deleting…",
 }) {
   const cancel = useRef(null);
   const returnFocus = useRef(null);
@@ -36,7 +37,7 @@ export function ConfirmDialog({
             Cancel
           </Button>
           <Button disabled={busy || disabled} onClick={onConfirm}>
-            {busy ? "Deleting…" : confirmLabel}
+            {busy ? busyLabel : confirmLabel}
           </Button>
         </div>
       </DialogContent>

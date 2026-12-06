@@ -1,0 +1,54 @@
+import React, { useEffect, useState } from "react";
+import { Clock, Dumbbell, Layers, Repeat2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useApi } from "@/hooks/use-api";
+import { formatDuration } from "@/lib/workout-runner";
+
+export function WorkoutProgress({ profile }) {
+  const api = useApi();
+  const [data, setData] = useState(null);
+  const [error, setError] = useState("");
+  const [revision, setRevision] = useState(0);
+  useEffect(() => {
+    let active = true;
+    setError("");
+    api(`/api/workout-results?${new URLSearchParams({ profileId: profile.id })}`)
+      .then((result) => { if (active) setData(result); })
+      .catch((failure) => { if (active) setError(failure.message); });
+    return () => { active = false; };
+  }, [api, profile.id, revision]);
+  return (
+    <section className="workout-flow" aria-label="Workout progress history">
+      <h1>Progress</h1>
+      {error && <div role="alert"><p>{error}</p>
+        <Button variant="secondary" onClick={() => setRevision((value) => value + 1)}>Retry</Button>
+      </div>}
+      {!data && !error && <p role="status">Loading your progress…</p>}
+      {data && <>
+        <p>{data.totals.workouts} {data.totals.workouts === 1 ? "workout completed" : "workouts completed"}</p>
+        <dl className="workout-flow__metrics">
+          {[[Clock, "Total time", formatDuration(data.totals.durationSeconds)],
+            [Dumbbell, "Exercises", data.totals.exercises],
+            [Layers, "Sets", data.totals.sets], [Repeat2, "Reps", data.totals.reps]]
+            .map(([Icon, label, value]) => <div key={label}>
+              <dt><Icon aria-hidden="true" />{label}</dt><dd>{value}</dd>
+            </div>)}
+        </dl>
+        <h2>Completed workouts</h2>
+        {!data.workouts.length && <p className="text-muted-foreground">
+          Finish a workout to see your results here.
+        </p>}
+        <div className="grid gap-3">
+          {data.workouts.map((workout) => <article className="workout-flow__history" key={workout.id}>
+            <h3>{workout.name}</h3>
+            <time dateTime={new Date(workout.completedAt).toISOString()}>
+              {new Date(workout.completedAt).toLocaleString()}
+            </time>
+            <p>{formatDuration(workout.durationSeconds)} · {workout.exercisesCompleted} exercises
+              {` · ${workout.setsCompleted} sets · ${workout.repsCompleted} reps`}</p>
+          </article>)}
+        </div>
+      </>}
+    </section>
+  );
+}
