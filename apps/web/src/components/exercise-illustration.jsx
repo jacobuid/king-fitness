@@ -12,7 +12,10 @@ export function ExerciseIllustration({ exercise, className, animate = false }) {
     const position = sprite.frameCount > 1 ? frame / (sprite.frameCount - 1) * 100 : 0;
     return <div className={cn("exercise-illustration exercise-illustration--sprite", className)}>
       <ExerciseAnimation {...sprite} playing={animate}
-        className={!animate ? "exercise-animation--still" : undefined}
+        className={cn(
+          !animate && "exercise-animation--still",
+          animate && exercise.id === "lateral-shuffle" && "exercise-animation--shuffle",
+        )}
         style={{ "--sprite-still-position": `${position}%` }}
         label={`${exercise.name} ${animate ? "movement demonstration" : "illustration"}`} />
     </div>;

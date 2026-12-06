@@ -6,6 +6,11 @@ const directory = process.argv[2]
 const exerciseId = process.argv[3]
 const bucketName = process.env.B2_BUCKET
 const sprite = process.argv.includes('--sprite')
+const frameCountIndex = process.argv.indexOf('--frames')
+const spriteFrames = frameCountIndex < 0 ? 4 : Number(process.argv[frameCountIndex + 1])
+if (sprite && (!Number.isInteger(spriteFrames) || spriteFrames < 1)) {
+  throw new Error('--frames must be a positive integer')
+}
 if (!directory || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(exerciseId || '') || !bucketName) {
   throw new Error('Pass an asset directory and exercise ID, and set B2_BUCKET')
 }
@@ -36,8 +41,8 @@ for (const avatar of ['man', 'woman', 'boy', 'girl']) {
     if (!bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) {
       throw new Error(`Invalid PNG: ${name}`)
     }
-    if (sprite && bytes.readUInt32BE(16) % 4 !== 0) {
-      throw new Error(`Sprite sheet must contain four equal horizontal frames: ${name}`)
+    if (sprite && bytes.readUInt32BE(16) < spriteFrames) {
+      throw new Error(`Sprite sheet is too narrow for ${spriteFrames} frames: ${name}`)
     }
     assets.push({ name, bytes, sha1: createHash('sha1').update(bytes).digest('hex') })
   }

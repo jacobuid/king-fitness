@@ -1250,14 +1250,14 @@
   overflow: hidden;
   background-repeat: no-repeat;
   background-size: calc(var(--sprite-frames) * 100%) 100%;
-  background-position: 0% 0%;
+  background-position: var(--sprite-initial-position, 0%) 0%;
 }
 
 .exercise-animation[data-status="ready"][data-multiple="true"] {
-  animation-name: exercise-sprite-frames;
+  animation-name: var(--sprite-animation-name, exercise-sprite-frames);
   animation-duration: var(--sprite-duration);
   /* Include both endpoint frames without ever stepping beyond the sheet. */
-  animation-timing-function: steps(var(--sprite-frames), jump-none);
+  animation-timing-function: var(--sprite-timing, steps(var(--sprite-frames), jump-none));
   animation-direction: var(--sprite-direction);
   animation-iteration-count: var(--sprite-iterations);
   animation-fill-mode: both;
@@ -1267,6 +1267,11 @@
 .exercise-animation.exercise-animation--still[data-status="ready"] {
   animation: none;
   background-position: var(--sprite-still-position, 0%) 0%;
+}
+
+.exercise-animation--shuffle[data-status="ready"][data-multiple="true"] {
+  animation-name: exercise-sprite-frames, exercise-shuffle-travel;
+  animation-timing-function: steps(var(--sprite-frames), jump-none), steps(1, end);
 }
 
 .exercise-animation__status {
@@ -1286,6 +1291,12 @@
 @keyframes exercise-sprite-frames {
   from { background-position: 0% 0%; }
   to { background-position: 100% 0%; }
+}
+
+@keyframes exercise-shuffle-travel {
+  0%, 100% { transform: translateX(-6%); }
+  25%, 75% { transform: translateX(0); }
+  50% { transform: translateX(6%); }
 }
 
 @media (prefers-reduced-motion: reduce) {

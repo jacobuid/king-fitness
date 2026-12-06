@@ -132,6 +132,13 @@ node scripts/upload-exercise-assets.mjs "path/to/Lateral Shuffle" lateral-shuffl
 
 Sheet filenames are `{avatar}-lateral-shuffle.png` for man, woman, boy, and girl.
 
+For custom playback orders, pass one-based frame numbers through `frameSequence`.
+Lunges uses five poses with `frameSequence={[3, 1, 2, 3, 4, 5]}` and `duration={3000}`.
+It repeats from the standing pose, frame 3. The source sheets are 2172 × 724 pixels;
+CSS uses 434.4-pixel frame widths without modifying or stretching the artwork.
+Upload these five-frame sheets with `--sprite --frames 5`. Catalog metadata is in
+`0010_lunges.sql`, with the details route `/page/workouts/lunges`.
+
 ## Build
 
 For quick JavaScript, JSX, and TypeScript checks, run `npm run lint`.

@@ -249,6 +249,46 @@ test("sprite exercise preloads, steps without blending, holds its last frame, an
   expect(still).toBeCloseTo(200 / 3, 3);
 });
 
+test("Lunges follows its configured frame order and starts from the standing pose", async ({ page }) => {
+  await mockAuth(page);
+  await page.route("https://exercise-assets.test/lunges.png", (route) => route.fulfill({
+    contentType: "image/png", body: spriteSheet(434.4, 724, 5),
+  }));
+  await page.route("https://fitness-api.test/api/exercises**", (route) => route.fulfill({ json: [{
+    id: "lunges", name: "Lunges", muscleGroup: "Legs", equipment: "Bodyweight",
+    difficulty: "Beginner", primaryMuscles: ["Quadriceps", "Glutes"], secondaryMuscles: ["Core"],
+    instructions: ["Step forward, lower with control, then return to standing."],
+    formTips: ["Keep your torso upright."], images: [], favorite: false,
+    sprite: { src: "https://exercise-assets.test/lunges.png", frameCount: 5,
+      frameWidth: 434.4, frameHeight: 724, duration: 3000, frameSequence: [3, 1, 2, 3, 4, 5] },
+  }] }));
+  await page.goto(base + "/page/signin");
+  await page.getByLabel("Email address").fill("test@example.com");
+  await page.getByLabel("Password", { exact: true }).fill("Existing-password1!");
+  await page.getByRole("button", { name: "Log In", exact: true }).click();
+  await page.getByRole("button", { name: "Tester Owner" }).click();
+  await page.getByRole("link", { name: "Workouts", exact: true }).click();
+  await page.getByRole("link", { name: "View Lunges" }).click();
+  const animation = page.locator(".exercise-animation");
+  await expect(animation).toHaveAttribute("data-status", "ready");
+  const frames = await animation.evaluate((node) => {
+    const animation = node.getAnimations()[0];
+    animation.pause();
+    return [250, 750, 1250, 1750, 2250, 2750, 3250].map((time) => {
+      animation.currentTime = time;
+      return Math.round(parseFloat(getComputedStyle(node).backgroundPositionX) / 25) + 1;
+    });
+  });
+  expect(frames).toEqual([3, 1, 2, 3, 4, 5, 3]);
+  const response = await page.reload();
+  expect(response.status()).toBe(200);
+  await expect(page.getByRole("heading", { name: "Lunges", exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Back to Workouts" }).click();
+  await expect(animation).toHaveAttribute("data-status", "ready");
+  await expect(animation).toHaveCSS("background-position-x", "50%");
+  await expect(animation).toHaveCSS("animation-name", "none");
+});
+
 test("bottom navigation preserves the profile and opens the settings drawer", async ({ page }) => {
   await mockAuth(page);
   await page.goto(base + "/page/signin");
