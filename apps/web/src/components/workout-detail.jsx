@@ -13,14 +13,14 @@ export function WorkoutDetail({ profile, exerciseId }) {
   return (
     <section className="workouts-library exercise-detail" aria-label="Exercise details">
       <Link className="exercise-detail__back" to="/page/workouts" state={{ profile }}>
-        <ChevronLeft aria-hidden="true" />Back to Workouts
+        <ChevronLeft aria-hidden="true" />Back to Exercises
       </Link>
       {loading && <p role="status">Loading exercise…</p>}
       {error && <div className="workouts-library__empty" role="alert">
         <p>{error}</p><Button variant="secondary" onClick={reload}>Retry</Button>
       </div>}
       {!loading && !error && !exercise && <div className="workouts-library__empty">
-        <h1>Exercise not found</h1><p>Return to Workouts to choose another exercise.</p>
+        <h1>Exercise not found</h1><p>Return to Exercises to choose another exercise.</p>
       </div>}
       {!loading && !error && exercise && <>
         <header className="workouts-library__header">
@@ -54,7 +54,7 @@ export function WorkoutDetail({ profile, exerciseId }) {
             {exercise.favorite ? "Favorited" : "Favorite"}
           </Button>
           <Button variant="primary-solid" onClick={() => setAddingToPlan(true)}>
-            <Plus aria-hidden="true" />Add to plan
+            <Plus aria-hidden="true" />Add to workout
           </Button>
         </div>
         {addingToPlan && <ExercisePlanPicker exercise={exercise} profile={profile}

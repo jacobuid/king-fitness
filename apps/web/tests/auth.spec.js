@@ -55,6 +55,74 @@ async function mockAuth(page, overrides = {}) {
   return requests;
 }
 
+test("workout editor saves optional targets and exercise order without running a workout", async ({ page }) => {
+  await mockAuth(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const catalog = [{ id: "air-squats", name: "Air Squats" }, { id: "plank", name: "Plank" }];
+  let saved = null;
+  let writes = 0;
+  await page.route("https://fitness-api.test/api/exercises**", (route) =>
+    route.fulfill({ json: catalog }));
+  await page.route("https://fitness-api.test/api/plans**", (route) => {
+    if (route.request().method() === "GET") return route.fulfill({ json: saved ? [saved] : [] });
+    const body = route.request().postDataJSON();
+    expect(body.profileId).toBe("owner:test-user");
+    writes++;
+    saved = { id: "workout-1", name: body.name, exercises: body.exercises.map((item) =>
+      ({ ...item, name: catalog.find((exercise) => exercise.id === item.id).name })) };
+    return route.fulfill({ status: route.request().method() === "POST" ? 201 : 200, json: saved });
+  });
+  await page.goto(base + "/page/signin");
+  await page.getByLabel("Email address").fill("test@example.com");
+  await page.getByLabel("Password", { exact: true }).fill("Existing-password1!");
+  await page.getByRole("button", { name: "Log In", exact: true }).click();
+  await page.getByRole("button", { name: "Tester Owner" }).click();
+  await page.getByRole("link", { name: "Workouts", exact: true }).click();
+  await page.getByRole("button", { name: "Create workout", exact: true }).click();
+  let editor = page.getByRole("dialog", { name: "Create workout", exact: true });
+  await editor.getByLabel("Workout name", { exact: true }).fill("Strength and core");
+  await editor.getByRole("button", { name: "Save workout", exact: true }).click();
+  await expect(page.getByText("Add at least one exercise to your workout.", { exact: true }))
+    .toBeVisible();
+  expect(writes).toBe(0);
+  await editor.getByRole("button", { name: "Air Squats", exact: true }).click();
+  await editor.getByRole("button", { name: "Plank", exact: true }).click();
+  let squats = editor.getByRole("region", { name: "Air Squats", exact: true });
+  await expect(squats.getByLabel("Number of sets", { exact: true })).toBeDisabled();
+  await squats.getByRole("switch", { name: "Has sets", exact: true }).click();
+  await squats.getByLabel("Number of sets", { exact: true }).fill("3");
+  await squats.getByRole("switch", { name: "Has reps", exact: true }).click();
+  await squats.getByLabel("Number of reps", { exact: true }).fill("12");
+  await squats.getByLabel("Rest time (seconds)", { exact: true }).fill("45");
+  let plank = editor.getByRole("region", { name: "Plank", exact: true });
+  await plank.getByRole("switch", { name: "Work timer", exact: true }).click();
+  await plank.getByLabel("Work time (seconds)", { exact: true }).fill("30");
+  await plank.getByRole("button", { name: "Move Plank up" }).click();
+  await editor.getByRole("button", { name: "Save workout", exact: true }).click();
+  await expect(editor).toHaveCount(0);
+  expect(saved.exercises.map((item) => item.id)).toEqual(["plank", "air-squats"]);
+  expect(saved.exercises[0]).toMatchObject({ sets: null, reps: null, workSeconds: 30, restSeconds: 0 });
+  expect(saved.exercises[1]).toMatchObject({ sets: 3, reps: 12, workSeconds: null, restSeconds: 45 });
+  await expect(page.getByText("3 sets · 12 reps · 45s rest", { exact: true })).toBeVisible();
+  await page.setViewportSize({ width: 820, height: 1100 });
+  await page.getByRole("button", { name: "Edit Strength and core" }).click();
+  editor = page.getByRole("dialog", { name: "Edit workout", exact: true });
+  squats = editor.getByRole("region", { name: "Air Squats", exact: true });
+  await expect(squats.getByLabel("Number of reps", { exact: true })).toHaveValue("12");
+  await squats.getByRole("switch", { name: "Has reps", exact: true }).click();
+  await squats.getByRole("button", { name: "Remove Air Squats" }).click();
+  await editor.getByRole("button", { name: "Cancel", exact: true }).click();
+  expect(writes).toBe(1);
+  await page.getByRole("button", { name: "Edit Strength and core" }).click();
+  squats = editor.getByRole("region", { name: "Air Squats", exact: true });
+  await expect(squats.getByLabel("Number of reps", { exact: true })).toHaveValue("12");
+  await squats.getByRole("switch", { name: "Has reps", exact: true }).click();
+  await editor.getByRole("button", { name: "Save workout", exact: true }).click();
+  await expect(editor).toHaveCount(0);
+  expect(writes).toBe(2);
+  expect(saved.exercises[1].reps).toBeNull();
+});
+
 test("every route loads directly and refreshes on static project-path hosting", async ({
   page,
 }) => {
@@ -122,7 +190,7 @@ test("exercise library filters, favorites, animates, and saves exercises to plan
   await page.getByRole("button", { name: "Log In", exact: true }).click();
   await page.getByRole("button", { name: "Tester Owner" }).click();
   const navigation = page.getByRole("navigation", { name: "Main navigation" });
-  await navigation.getByRole("link", { name: "Workouts", exact: true }).click();
+  await navigation.getByRole("link", { name: "Exercises", exact: true }).click();
   await expect(page.getByRole("link", { name: "View Air Squats" })).toBeVisible();
   const preview = page.getByRole("link", { name: "View Air Squats" }).locator("img");
   await expect(preview).toHaveCount(1);
@@ -170,18 +238,18 @@ test("exercise library filters, favorites, animates, and saves exercises to plan
   await page.clock.runFor(700);
   await expect.poll(() => frames.evaluateAll((nodes) =>
     nodes.findIndex((node) => node.dataset.active === "true"))).not.toBe(initial);
-  await detail.getByRole("button", { name: "Add to plan", exact: true }).click();
-  const picker = page.getByRole("dialog", { name: "Add to a plan" });
-  await picker.getByLabel("Plan name").fill("Leg day");
-  await picker.getByRole("button", { name: "Create plan & add" }).click();
+  await detail.getByRole("button", { name: "Add to workout", exact: true }).click();
+  const picker = page.getByRole("dialog", { name: "Add to a workout" });
+  await picker.getByLabel("Workout name").fill("Leg day");
+  await picker.getByRole("button", { name: "Create workout & add" }).click();
   await expect(picker).toHaveCount(0);
-  await detail.getByRole("link", { name: "Back to Workouts", exact: true }).click();
+  await detail.getByRole("link", { name: "Back to Exercises", exact: true }).click();
   await expect(page).toHaveURL(/\/page\/workouts$/);
-  await navigation.getByRole("link", { name: "Plans", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Leg day", exact: true })).toBeVisible();
-  await expect(page.getByText("Air Squats", { exact: true })).toBeVisible();
   await navigation.getByRole("link", { name: "Workouts", exact: true }).click();
-  await page.getByRole("button", { name: "Add to plan", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Leg day", exact: true })).toBeVisible();
+  await expect(page.getByText("1. Air Squats", { exact: true })).toBeVisible();
+  await navigation.getByRole("link", { name: "Exercises", exact: true }).click();
+  await page.getByRole("button", { name: "Add to workout", exact: true }).click();
   await expect(page.getByRole("button", { name: "Leg day · Added" })).toBeDisabled();
 });
 
@@ -206,7 +274,7 @@ test("sprite exercise preloads, steps without blending, holds its last frame, an
   await page.getByLabel("Password", { exact: true }).fill("Existing-password1!");
   await page.getByRole("button", { name: "Log In", exact: true }).click();
   await page.getByRole("button", { name: "Tester Owner" }).click();
-  await page.getByRole("link", { name: "Workouts", exact: true }).click();
+  await page.getByRole("link", { name: "Exercises", exact: true }).click();
   await page.getByRole("link", { name: "View Lateral Shuffle" }).click();
   const animation = page.locator(".exercise-animation");
   await expect(animation).toHaveAttribute("data-status", "loading");
@@ -241,7 +309,7 @@ test("sprite exercise preloads, steps without blending, holds its last frame, an
   }
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(animation).toHaveCSS("animation-name", "none");
-  await page.getByRole("link", { name: "Back to Workouts" }).click();
+  await page.getByRole("link", { name: "Back to Exercises" }).click();
   await expect(page.locator(".exercise-animation")).toHaveAttribute("data-status", "ready");
   await expect(page.locator(".exercise-animation")).toHaveCSS("animation-name", "none");
   const still = await page.locator(".exercise-animation").evaluate((node) =>
@@ -267,7 +335,7 @@ test("Lunges follows its configured frame order and starts from the standing pos
   await page.getByLabel("Password", { exact: true }).fill("Existing-password1!");
   await page.getByRole("button", { name: "Log In", exact: true }).click();
   await page.getByRole("button", { name: "Tester Owner" }).click();
-  await page.getByRole("link", { name: "Workouts", exact: true }).click();
+  await page.getByRole("link", { name: "Exercises", exact: true }).click();
   await page.getByRole("link", { name: "View Lunges" }).click();
   const animation = page.locator(".exercise-animation");
   await expect(animation).toHaveAttribute("data-status", "ready");
@@ -283,13 +351,13 @@ test("Lunges follows its configured frame order and starts from the standing pos
   const response = await page.reload();
   expect(response.status()).toBe(200);
   await expect(page.getByRole("heading", { name: "Lunges", exact: true })).toBeVisible();
-  await page.getByRole("link", { name: "Back to Workouts" }).click();
+  await page.getByRole("link", { name: "Back to Exercises" }).click();
   await expect(animation).toHaveAttribute("data-status", "ready");
   await expect(animation).toHaveCSS("background-position-x", "50%");
   await expect(animation).toHaveCSS("animation-name", "none");
 });
 
-test("bottom navigation preserves the profile and opens the settings drawer", async ({ page }) => {
+test("bottom navigation preserves the profile and opens a separate Options drawer", async ({ page }) => {
   await mockAuth(page);
   await page.goto(base + "/page/signin");
   await page.getByLabel("Email address").fill("test@example.com");
@@ -298,7 +366,7 @@ test("bottom navigation preserves the profile and opens the settings drawer", as
   await expect(page.getByRole("navigation", { name: "Main navigation" })).toHaveCount(0);
   await page.getByRole("button", { name: "Tester Owner" }).click();
   const navigation = page.getByRole("navigation", { name: "Main navigation" });
-  for (const name of ["Plans", "Workouts", "Start workout", "Progress"]) {
+  for (const name of ["Workouts", "Exercises", "Start workout", "Progress"]) {
     await navigation.getByRole("link", { name, exact: true }).click();
     await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
     await expect(navigation.getByRole("link", { name, exact: true }))
@@ -309,14 +377,19 @@ test("bottom navigation preserves the profile and opens the settings drawer", as
   for (const width of [390, 820]) {
     await page.setViewportSize({ width, height: 900 });
     await navigation.getByRole("button", { name: "More", exact: true }).click();
-    const drawer = page.getByRole("dialog", { name: "Settings", exact: true });
-    await expect(drawer.getByRole("button", { name: "Account", exact: true })).toBeVisible();
+    const drawer = page.getByRole("dialog", { name: "Options", exact: true });
+    await expect(drawer).toBeVisible();
+    await expect(drawer.getByRole("button", { name: "Account", exact: true })).toHaveCount(0);
+    await expect(drawer.getByRole("button", { name: "Close options" })).toBeVisible();
     await expect.poll(async () => Math.round((await drawer.boundingBox()).y)).toBe(0);
     const bounds = await drawer.boundingBox();
     expect(Math.round(bounds.width)).toBe(width < 768 ? width : width / 2);
     await page.keyboard.press("Escape");
     await expect(drawer).toHaveCount(0);
   }
+  await page.getByRole("button", { name: "Open profile menu" }).click();
+  const settings = page.getByRole("dialog", { name: "Settings", exact: true });
+  await expect(settings.getByRole("button", { name: "Account", exact: true })).toBeVisible();
 });
 
 test("sign in, refresh private page, account menu, and logout", async ({
@@ -512,16 +585,16 @@ test("access passes are reused and renewed on demand without focus polling", asy
   await page.getByRole("button", { name: "Log In", exact: true }).click();
   await page.getByRole("button", { name: "Tester Owner" }).click();
   const navigation = page.getByRole("navigation", { name: "Main navigation" });
-  await navigation.getByRole("link", { name: "Plans", exact: true }).click();
+  await navigation.getByRole("link", { name: "Workouts", exact: true }).click();
   await expect(page.getByRole("link", { name: "Browse exercises" })).toBeVisible();
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
-  await navigation.getByRole("link", { name: "Workouts", exact: true }).click();
+  await navigation.getByRole("link", { name: "Exercises", exact: true }).click();
   await expect(page.getByText("No exercises found", { exact: true })).toBeVisible();
   expect(issued).toBe(1);
   expect(requests.filter((request) => request.operation === "get-session")).toHaveLength(1);
   await page.clock.runFor(61000);
   expect(issued).toBe(1);
-  await navigation.getByRole("link", { name: "Plans", exact: true }).click();
+  await navigation.getByRole("link", { name: "Workouts", exact: true }).click();
   await expect(page.getByRole("link", { name: "Browse exercises" })).toBeVisible();
   expect(issued).toBe(2);
   expect(requests.filter((request) => request.operation === "sign-in/email")).toHaveLength(1);

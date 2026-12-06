@@ -10,6 +10,45 @@ function request(db, path, method = "GET", body, user = "user-1") {
   }), db, user, async (key) => `https://assets.test/${key}`);
 }
 
+test("workout configuration preserves order, optional targets, ownership, and atomic edits", async () => {
+  const { db, sql } = database();
+  try {
+    sql.exec("INSERT INTO profiles(id,user_id,name) VALUES('member-1','user-1','Sarah')");
+    const draft = { profileId: "owner:user-1", name: "Strength and core", exercises: [
+      { id: "air-squats", sets: 3, reps: 12, workSeconds: null, restSeconds: 45 },
+      { id: "plank", sets: null, reps: null, workSeconds: 30, restSeconds: 0 },
+    ] };
+    for (const exercises of [[], [draft.exercises[0], draft.exercises[0]],
+      [{ id: "missing" }], [{ id: "plank", sets: 0 }], [{ id: "plank", reps: 1.5 }],
+      [{ id: "plank", workSeconds: 0 }], [{ id: "plank", restSeconds: -1 }],
+      [{ id: "plank", sets: "3" }], [{ id: "plank", restSeconds: 86401 }]]) {
+      assert.equal((await request(db, "/plans", "POST", { ...draft, exercises })).status, 400);
+    }
+    assert.equal(sql.prepare("SELECT count(*) AS n FROM workout_plans").get().n, 0);
+    const response = await request(db, "/plans", "POST", draft);
+    assert.equal(response.status, 201);
+    const created = await response.json();
+    const path = `/plans/${created.id}`;
+    const read = async () => (await (await request(db, "/plans?profileId=owner:user-1")).json())[0];
+    const saved = await read();
+    assert.deepEqual(saved.exercises.map(({ name: _name, ...item }) => item), draft.exercises);
+    assert.equal((await request(db, path, "PUT", draft, "user-2")).status, 404);
+    assert.equal((await request(db, path, "PUT", { ...draft, profileId: "member-1" })).status, 404);
+    const edited = { ...draft, name: "Core first", exercises: [
+      { id: "plank", sets: 2, reps: null, workSeconds: 45, restSeconds: 30 },
+      { id: "air-squats", sets: null, reps: null, workSeconds: null, restSeconds: 0 },
+    ] };
+    assert.equal((await request(db, path, "PUT", edited)).status, 200);
+    const updated = await read();
+    assert.equal(updated.name, "Core first");
+    assert.deepEqual(updated.exercises.map(({ name: _name, ...item }) => item), edited.exercises);
+    sql.exec(`CREATE TRIGGER reject_workout_edit BEFORE INSERT ON plan_exercises
+      BEGIN SELECT RAISE(ABORT, 'Simulated failure'); END`);
+    await assert.rejects(() => request(db, path, "PUT", draft));
+    assert.deepEqual(await read(), updated);
+  } finally { sql.close(); }
+});
+
 test("exercise library filters, signs only catalog images, and scopes favorites to profiles", async () => {
   const { db, sql } = database();
   try {
@@ -84,7 +123,8 @@ test("plans save exercises atomically, prevent duplicates, and enforce owner and
     assert.equal((await request(db, "/plans", "POST", draft, "user-2")).status, 404);
     const created = await (await request(db, "/plans", "POST", draft)).json();
     const saved = await (await request(db, "/plans?profileId=member-1")).json();
-    assert.deepEqual(saved[0].exercises, [{ id: "air-squats", name: "Air Squats" }]);
+    assert.deepEqual(saved[0].exercises, [{ id: "air-squats", name: "Air Squats",
+      sets: null, reps: null, workSeconds: null, restSeconds: 0 }]);
     const path = `/plans/${created.id}/exercises`;
     assert.equal((await request(db, path, "POST", draft)).status, 200);
     assert.equal(sql.prepare("SELECT count(*) AS n FROM plan_exercises").get().n, 1);

@@ -36,7 +36,7 @@ export function ExercisePlanPicker({ exercise, profile, onClose }) {
       await api(plan ? `/api/plans/${encodeURIComponent(plan.id)}/exercises` : "/api/plans", {
         method: "POST", json: { profileId: profile.id, exerciseId: exercise.id, name: name.trim() },
       });
-      notify({ title: "Added to plan", message: `${exercise.name} added to ${plan?.name || name.trim()}.` });
+      notify({ title: "Added to workout", message: `${exercise.name} added to ${plan?.name || name.trim()}.` });
       onClose();
     } catch (failure) { setError(failure.message); }
     finally { setBusy(false); }
@@ -44,18 +44,18 @@ export function ExercisePlanPicker({ exercise, profile, onClose }) {
   return (
     <Dialog open onOpenChange={(open) => { if (!open && !busy) onClose(); }}>
       <DialogContent header={<>
-        <DialogTitle>Add to a plan</DialogTitle>
+        <DialogTitle>Add to a workout</DialogTitle>
         <DialogDescription>{exercise.name}</DialogDescription>
       </>}>
         <div className="grid gap-5">
-          {loading && <p role="status">Loading plans…</p>}
+          {loading && <p role="status">Loading workouts…</p>}
           {error && <div role="alert"><p>{error}</p>
             <Button variant="link" onClick={() => setRevision((value) => value + 1)}>Retry</Button>
           </div>}
           {!loading && !error && <>
             <section className="grid gap-3">
-              <h3 className="form-section__title">Existing plans</h3>
-              {plans.length === 0 && <p className="text-muted-foreground">No plans yet. Create your first below.</p>}
+              <h3 className="form-section__title">Existing workouts</h3>
+              {plans.length === 0 && <p className="text-muted-foreground">No workouts yet. Create your first below.</p>}
               {plans.map((plan) => {
                 const added = plan.exercises.some((item) => item.id === exercise.id);
                 return <Button key={plan.id} variant="secondary" disabled={busy || added}
@@ -68,13 +68,13 @@ export function ExercisePlanPicker({ exercise, profile, onClose }) {
               event.preventDefault();
               if (!busy && validate(event.currentTarget)) save(null);
             }}>
-              <h3 className="form-section__title">Create a plan</h3>
-              <Label htmlFor="new-workout-plan" className="sr-only">Plan name</Label>
-              <Input id="new-workout-plan" placeholder="Plan name" icon={ListPlus}
+              <h3 className="form-section__title">Create a workout</h3>
+              <Label htmlFor="new-workout-plan" className="sr-only">Workout name</Label>
+              <Input id="new-workout-plan" placeholder="Workout name" icon={ListPlus}
                 required maxLength={60} value={name} disabled={busy}
                 onChange={(event) => setName(event.target.value)} />
               <Button type="submit" variant="primary-solid" disabled={busy}>
-                {busy ? "Saving…" : "Create plan & add"}
+                {busy ? "Saving…" : "Create workout & add"}
               </Button>
             </form>
           </>}

@@ -8,8 +8,8 @@ import { PlansLibrary } from "@/components/plans-library";
 import { WorkoutDetail } from "@/components/workout-detail";
 
 const sections = {
-  plans: { title: "Plans", description: "Your workout plans will appear here." },
-  workouts: { title: "Workouts", description: "Your workout library will appear here." },
+  plans: { title: "Workouts", description: "Your workouts will appear here." },
+  workouts: { title: "Exercises", description: "Your exercise library will appear here." },
   start: { title: "Start workout", description: "Choose a workout to get started." },
   progress: { title: "Progress", description: "Your workout progress will appear here." },
 };

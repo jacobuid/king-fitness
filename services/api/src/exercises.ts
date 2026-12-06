@@ -6,6 +6,35 @@ type Exercise = {
 }
 const json = (body: unknown, status = 200) => Response.json(body, { status })
 const avatars = ['man', 'woman', 'boy', 'girl']
+type WorkoutExercise = {
+  id: string; sets: number | null; reps: number | null;
+  workSeconds: number | null; restSeconds: number;
+}
+
+function workoutExercises(value: unknown): WorkoutExercise[] | null {
+  if (!Array.isArray(value) || value.length < 1 || value.length > 100) return null
+  const result: WorkoutExercise[] = []
+  const ids = new Set<string>()
+  for (const entry of value) {
+    if (!entry || typeof entry !== 'object' || typeof entry.id !== 'string' ||
+      !entry.id || ids.has(entry.id)) return null
+    const item: WorkoutExercise = {
+      id: entry.id, sets: entry.sets ?? null, reps: entry.reps ?? null,
+      workSeconds: entry.workSeconds ?? null, restSeconds: entry.restSeconds ?? 0,
+    }
+    for (const [key, maximum] of [
+      ['sets', 999], ['reps', 9999], ['workSeconds', 86400], ['restSeconds', 86400],
+    ] as const) {
+      const number = item[key]
+      if (number === null && key !== 'restSeconds') continue
+      if (typeof number !== 'number' || !Number.isInteger(number) ||
+        number < (key === 'restSeconds' ? 0 : 1) || number > maximum) return null
+    }
+    ids.add(item.id)
+    result.push(item)
+  }
+  return result
+}
 
 export async function exerciseRequest(
   request: Request, db: D1Database, userId: string, signImage: (key: string) => Promise<string>,
@@ -86,15 +115,50 @@ export async function exerciseRequest(
     const { results: plans } = await db.prepare(`SELECT id, name, created_at AS createdAt
       FROM workout_plans WHERE user_id = ? AND profile_id = ? ORDER BY created_at DESC, id`)
       .bind(userId, profileId).all<{ id: string; name: string; createdAt: string }>()
-    const { results: exercises } = await db.prepare(`SELECT pe.plan_id AS planId, e.id, e.name
+    const { results: exercises } = await db.prepare(`SELECT pe.plan_id AS planId, e.id, e.name,
+      pe.sets, pe.reps, pe.work_seconds AS workSeconds, pe.rest_seconds AS restSeconds
       FROM plan_exercises pe JOIN exercises e ON e.id = pe.exercise_id
       JOIN workout_plans p ON p.id = pe.plan_id WHERE p.user_id = ? AND p.profile_id = ?
       ORDER BY pe.position, e.name`).bind(userId, profileId)
-      .all<{ planId: string; id: string; name: string }>()
+      .all<WorkoutExercise & { planId: string; name: string }>()
     return json(plans.map((plan) => ({ ...plan,
       exercises: exercises.filter((item) => item.planId === plan.id)
-        .map((item) => ({ id: item.id, name: item.name })),
+        .map(({ id, name, sets, reps, workSeconds, restSeconds }) =>
+          ({ id, name, sets, reps, workSeconds, restSeconds })),
     })))
+  }
+  const editPlan = path.match(/^\/api\/plans\/([^/]+)$/)
+  if ((path === '/api/plans' && request.method === 'POST' && body.exercises !== undefined) ||
+    (editPlan && request.method === 'PUT')) {
+    const name = typeof body.name === 'string' ? body.name.trim() : ''
+    if (!name || name.length > 60) {
+      return json({ error: 'Enter a workout name up to 60 characters.' }, 400)
+    }
+    const items = workoutExercises(body.exercises)
+    if (!items) return json({ error: 'Add 1–100 unique exercises with valid sets, reps, and times.' }, 400)
+    const id = editPlan ? decodeURIComponent(editPlan[1]) : crypto.randomUUID()
+    if (editPlan && !await db.prepare(`SELECT id FROM workout_plans
+      WHERE id = ? AND user_id = ? AND profile_id = ?`).bind(id, userId, profileId).first()) {
+      return json({ error: 'Workout not found' }, 404)
+    }
+    const catalog = await db.prepare('SELECT id FROM exercises').all<{ id: string }>()
+    const available = new Set(catalog.results.map(item => item.id))
+    if (items.some(item => !available.has(item.id))) {
+      return json({ error: 'Choose valid exercises.' }, 400)
+    }
+    const statements = editPlan ? [
+      db.prepare('UPDATE workout_plans SET name = ? WHERE id = ? AND user_id = ? AND profile_id = ?')
+        .bind(name, id, userId, profileId),
+      db.prepare('DELETE FROM plan_exercises WHERE plan_id = ?').bind(id),
+    ] : [db.prepare('INSERT INTO workout_plans(id,user_id,profile_id,name) VALUES(?,?,?,?)')
+      .bind(id, userId, profileId, name)]
+    items.forEach((item, position) => {
+      statements.push(db.prepare(`INSERT INTO plan_exercises
+        (plan_id,exercise_id,position,sets,reps,work_seconds,rest_seconds) VALUES(?,?,?,?,?,?,?)`)
+        .bind(id, item.id, position, item.sets, item.reps, item.workSeconds, item.restSeconds))
+    })
+    await db.batch(statements)
+    return json({ id, name, exercises: items }, editPlan ? 200 : 201)
   }
   const addToPlan = path.match(/^\/api\/plans\/([^/]+)\/exercises$/)
   if (request.method === 'POST' && (path === '/api/plans' || addToPlan)) {
@@ -107,14 +171,14 @@ export async function exerciseRequest(
       const id = decodeURIComponent(addToPlan[1])
       const plan = await db.prepare(`SELECT id FROM workout_plans
         WHERE id = ? AND user_id = ? AND profile_id = ?`).bind(id, userId, profileId).first()
-      if (!plan) return json({ error: 'Plan not found' }, 404)
+      if (!plan) return json({ error: 'Workout not found' }, 404)
       await db.prepare(`INSERT INTO plan_exercises(plan_id,exercise_id,position)
         SELECT ?, ?, COALESCE(MAX(position), -1) + 1 FROM plan_exercises WHERE plan_id = ?
         ON CONFLICT DO NOTHING`).bind(id, exerciseId, id).run()
       return json({ ok: true })
     }
     const name = typeof body.name === 'string' ? body.name.trim() : ''
-    if (!name || name.length > 60) return json({ error: 'Enter a plan name up to 60 characters.' }, 400)
+    if (!name || name.length > 60) return json({ error: 'Enter a workout name up to 60 characters.' }, 400)
     const id = crypto.randomUUID()
     await db.batch([
       db.prepare('INSERT INTO workout_plans(id,user_id,profile_id,name) VALUES(?,?,?,?)')

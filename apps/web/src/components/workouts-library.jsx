@@ -25,7 +25,7 @@ export function WorkoutsLibrary({ profile }) {
   return (
     <section className="workouts-library" aria-labelledby="workouts-heading">
       <header className="workouts-library__header">
-        <h1 id="workouts-heading">Workouts</h1>
+        <h1 id="workouts-heading">Exercises</h1>
       </header>
       <ExerciseFilters value={filters} onChange={setFilters} />
       {loading && <p role="status">Loading exercises…</p>}
@@ -59,7 +59,7 @@ export function WorkoutsLibrary({ profile }) {
               </Link>
               <Button variant="secondary" size="sm" className="exercise-card__add"
                 onClick={() => setPlanExercise(exercise)}>
-                <Plus aria-hidden="true" />Add to plan
+                <Plus aria-hidden="true" />Add to workout
               </Button>
             </article>
           ))}

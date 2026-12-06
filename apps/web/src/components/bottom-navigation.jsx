@@ -4,8 +4,8 @@ import { CalendarDays, ChartNoAxesColumnIncreasing, Dumbbell, Play } from "lucid
 import { cn } from "@/lib/utils";
 
 const items = [
-  { id: "plans", label: "Plans", icon: CalendarDays },
-  { id: "workouts", label: "Workouts", icon: Dumbbell },
+  { id: "plans", label: "Workouts", icon: CalendarDays },
+  { id: "workouts", label: "Exercises", icon: Dumbbell },
   { id: "start", label: "Start workout", icon: Play },
   { id: "progress", label: "Progress", icon: ChartNoAxesColumnIncreasing },
 ];

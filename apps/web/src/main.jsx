@@ -17,7 +17,6 @@ import {
   LockKeyhole,
   Eye,
   EyeOff,
-  Ellipsis,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -46,6 +45,7 @@ import { appConfig } from "@/lib/app-config";
 import { ThemeProvider } from "@/components/theme-provider";
 import { ProfileSelection } from "@/components/profile-selection";
 import { SiteHome } from "@/components/site-home";
+import { OptionsDrawer } from "@/components/options-drawer";
 import { ToastProvider } from "@/components/ui/toast";
 import { useFormValidation } from "@/hooks/use-form-validation";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -109,7 +109,7 @@ function Message({ error, children }) {
   ) : null;
 }
 
-function Profile({ bottomNavigation = false }) {
+function Profile() {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -135,13 +135,12 @@ function Profile({ bottomNavigation = false }) {
         <SheetTrigger asChild>
           <Button
             variant="ghost"
-            size={bottomNavigation ? "default" : "icon"}
-            className={bottomNavigation ? "bottom-nav__item" : "profiles__settings"}
-            aria-label={bottomNavigation ? "More" : "Open profile menu"}
+            size="icon"
+            className="profiles__settings"
+            aria-label="Open profile menu"
             disabled={busy}
           >
-            {bottomNavigation ? <><Ellipsis aria-hidden="true" /><span>More</span></>
-              : <Settings aria-hidden="true" />}
+            <Settings aria-hidden="true" />
           </Button>
         </SheetTrigger>
         <SheetContent>
@@ -566,7 +565,7 @@ function Private() {
       profile={location.state.profile}
       exerciseId={workoutDetail?.[1]}
       accountControl={<Profile />}
-      moreControl={<Profile bottomNavigation />}
+      moreControl={<OptionsDrawer />}
     />;
   }
   return <ProfileSelection key={user.id} user={user} accountControl={<Profile />} />;

@@ -1269,6 +1269,15 @@
   background-position: var(--sprite-still-position, 0%) 0%;
 }
 
+.workout-editor__exercise {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  background: var(--background);
+}
+
 .exercise-animation--shuffle[data-status="ready"][data-multiple="true"] {
   animation-name: exercise-sprite-frames, exercise-shuffle-travel;
   animation-timing-function: steps(var(--sprite-frames), jump-none), steps(1, end);
