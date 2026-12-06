@@ -1279,6 +1279,16 @@
   animation-timing-function: var(--sprite-timing), steps(1, end);
 }
 
+.exercise-animation--male-hops[data-status="ready"][data-multiple="true"] {
+  animation-name: var(--sprite-animation-name), exercise-hops-alignment;
+  animation-timing-function: var(--sprite-timing), steps(1, end);
+}
+
+@keyframes exercise-hops-alignment {
+  0% { transform: translateX(0); }
+  50%, 100% { transform: translateX(4%); }
+}
+
 @keyframes exercise-lunges-alignment {
   /* The standing pose shares a sheet edge with the previous pose's foot. */
   0%, 50% {

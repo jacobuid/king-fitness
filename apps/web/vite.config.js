@@ -39,9 +39,9 @@ function appMetadata() {
           display: "standalone",
           background_color: "#ffffff",
           theme_color: "#ffffff",
-          icons: [
-            { src: `${base}${appConfig.logo}`, sizes: "any", purpose: "any" },
-          ],
+          icons: appConfig.icons.map((icon) => ({
+            ...icon, src: `${base}${icon.src}`, purpose: "any",
+          })),
         },
         null,
         2,
@@ -62,7 +62,17 @@ function appMetadata() {
         { tag: "meta", attrs: { name: "theme-color", content: "#ffffff" } },
         {
           tag: "link",
-          attrs: { rel: "icon", href: `${base}${appConfig.logo}` },
+          attrs: { rel: "icon", href: `${base}${appConfig.favicon}`, sizes: "any" },
+        },
+        ...appConfig.faviconSizes.map((icon) => ({
+          tag: "link",
+          attrs: { rel: "icon", type: "image/png", sizes: icon.sizes,
+            href: `${base}${icon.src}` },
+        })),
+        {
+          tag: "link",
+          attrs: { rel: "apple-touch-icon", sizes: "180x180",
+            href: `${base}${appConfig.appleTouchIcon}` },
         },
         {
           tag: "link",

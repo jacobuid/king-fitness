@@ -3,8 +3,18 @@ export default {
   name: "King Fitness",
   description:
     "Your strength. Your pace. Your kingdom. Make room for a stronger you with King Fitness.",
-  // Relative to public/; used in the header, favicon, and app manifest.
+  // Brand assets relative to public/.
   logo: "images/logo.png",
+  favicon: "favicon/favicon.ico",
+  faviconSizes: [
+    { src: "favicon/favicon-16x16.png", sizes: "16x16" },
+    { src: "favicon/favicon-32x32.png", sizes: "32x32" },
+  ],
+  appleTouchIcon: "favicon/apple-touch-icon.png",
+  icons: [
+    { src: "favicon/android-chrome-192x192.png", sizes: "192x192", type: "image/png" },
+    { src: "favicon/android-chrome-512x512.png", sizes: "512x512", type: "image/png" },
+  ],
   theme: {
     primary: "#ff0000", // Logo red; button text contrast is calculated automatically.
     defaultMode: "system", // light | dark | system
