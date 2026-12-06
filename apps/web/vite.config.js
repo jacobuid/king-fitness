@@ -138,6 +138,7 @@ export default defineConfig(({ mode }) => {
           "workouts/air-squats",
           "workouts/lateral-shuffle",
           "workouts/lunges",
+          "workouts/vertical-hopps",
         ]) {
           this.emitFile({
             type: "asset",

@@ -15,6 +15,8 @@ export function ExerciseIllustration({ exercise, className, animate = false }) {
         className={cn(
           !animate && "exercise-animation--still",
           animate && exercise.id === "lateral-shuffle" && "exercise-animation--shuffle",
+          animate && exercise.id === "lunges" && /\/man-lunges\.png(?:\?|$)/.test(sprite.src) &&
+            "exercise-animation--male-lunges",
         )}
         style={{ "--sprite-still-position": `${position}%` }}
         label={`${exercise.name} ${animate ? "movement demonstration" : "illustration"}`} />
