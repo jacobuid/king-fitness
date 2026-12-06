@@ -62,6 +62,8 @@ test("every route loads directly and refreshes on static project-path hosting", 
     ["/page/verify-email", "Verify your email"],
     ["/page/forgot-password", "Forgot your password?"],
     ["/page/private", "Sign-in"],
+    ["/page/workouts", "Sign-in"],
+    ["/page/workouts/air-squats", "Sign-in"],
   ]) {
     const response = await page.goto(base + path);
     expect(response.status()).toBe(200);
@@ -118,10 +120,33 @@ test("exercise library filters, favorites, animates, and saves exercises to plan
   await page.getByRole("button", { name: "Tester Owner" }).click();
   const navigation = page.getByRole("navigation", { name: "Main navigation" });
   await navigation.getByRole("link", { name: "Workouts", exact: true }).click();
-  await expect(page.getByRole("button", { name: "View Air Squats" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "View Air Squats" })).toBeVisible();
+  const preview = page.getByRole("link", { name: "View Air Squats" }).locator("img");
+  await expect(preview).toHaveCount(1);
+  await expect(preview).toHaveAttribute("src", "https://exercise-assets.test/man-3.svg");
+  await page.clock.runFor(1400);
+  await expect(preview).toHaveAttribute("data-active", "true");
   await page.getByLabel("Search exercises").fill("quadriceps");
   await expect(page.getByRole("status")).toHaveText("1 exercise");
-  await page.getByLabel("Difficulty", { exact: true }).selectOption("Advanced");
+  await expect(page.getByRole("button", { name: "Filter by difficulty", exact: true })).toBeHidden();
+  await page.getByRole("button", { name: "Show filters", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Hide filters", exact: true }))
+    .toHaveAttribute("aria-expanded", "true");
+  await page.getByRole("button", { name: "Hide filters", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Filter by difficulty", exact: true })).toBeHidden();
+  await page.getByRole("button", { name: "Show filters", exact: true }).click();
+  await page.getByRole("button", { name: "Filter by difficulty", exact: true }).click();
+  const filtersDrawer = page.getByRole("dialog", { name: "Difficulty", exact: true });
+  const advanced = filtersDrawer.getByRole("button", { name: "Advanced", exact: true });
+  await expect(advanced).toHaveAttribute("aria-pressed", "false");
+  await expect(advanced).toHaveClass(/fitness-button--secondary/);
+  await advanced.click();
+  await expect(advanced).toHaveAttribute("aria-pressed", "true");
+  await expect(advanced).toHaveClass(/fitness-button--primary-solid/);
+  await filtersDrawer.getByRole("button", { name: "Beginner", exact: true }).click();
+  await expect(advanced).toHaveAttribute("aria-pressed", "true");
+  await filtersDrawer.getByRole("button", { name: "Beginner", exact: true }).click();
+  await filtersDrawer.getByRole("button", { name: "Done", exact: true }).click();
   await expect(page.getByText("No exercises found", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Clear filters" }).click();
   await page.getByRole("button", { name: "Favorite Air Squats", exact: true }).click();
@@ -129,8 +154,12 @@ test("exercise library filters, favorites, animates, and saves exercises to plan
     .toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Favorites", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("1 exercise");
-  await page.getByRole("button", { name: "View Air Squats" }).click();
-  const detail = page.getByRole("dialog", { name: "Air Squats", exact: true });
+  await page.getByRole("link", { name: "View Air Squats" }).click();
+  await expect(page).toHaveURL(/\/page\/workouts\/air-squats$/);
+  const detail = page.getByRole("region", { name: "Exercise details", exact: true });
+  await expect(detail.getByRole("heading", { name: "Air Squats", exact: true })).toBeVisible();
+  const refreshed = await page.reload();
+  expect(refreshed.status()).toBe(200);
   await expect(detail.getByText("Quadriceps, Glutes", { exact: true })).toBeVisible();
   await expect(detail.getByRole("heading", { name: "Proper form" })).toBeVisible();
   const frames = detail.locator(".exercise-illustration__frame");
@@ -143,7 +172,8 @@ test("exercise library filters, favorites, animates, and saves exercises to plan
   await picker.getByLabel("Plan name").fill("Leg day");
   await picker.getByRole("button", { name: "Create plan & add" }).click();
   await expect(picker).toHaveCount(0);
-  await detail.getByRole("button", { name: "Close", exact: true }).click();
+  await detail.getByRole("link", { name: "Back to Workouts", exact: true }).click();
+  await expect(page).toHaveURL(/\/page\/workouts$/);
   await navigation.getByRole("link", { name: "Plans", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Leg day", exact: true })).toBeVisible();
   await expect(page.getByText("Air Squats", { exact: true })).toBeVisible();

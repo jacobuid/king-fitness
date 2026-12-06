@@ -16,7 +16,7 @@ export function BottomNavigation({ profile, activeView, moreControl }) {
       {items.map(({ id, label, icon: Icon }) => (
         <Link
           key={id}
-          to={`/page/home?view=${id}`}
+          to={id === "workouts" ? "/page/workouts" : `/page/home?view=${id}`}
           state={{ profile }}
           aria-current={activeView === id ? "page" : undefined}
           className={cn("bottom-nav__item", id === "start" && "bottom-nav__item--start")}

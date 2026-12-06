@@ -37,7 +37,7 @@ export function PlansLibrary({ profile }) {
           <ul>{plan.exercises.map((exercise) => <li key={exercise.id}>{exercise.name}</li>)}</ul>
         </article>)}
       </div>
-      <Button asChild variant="secondary"><Link to="/page/home?view=workouts" state={{ profile }}>
+      <Button asChild variant="secondary"><Link to="/page/workouts" state={{ profile }}>
         Browse exercises
       </Link></Button>
     </>}

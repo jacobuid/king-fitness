@@ -134,6 +134,8 @@ export default defineConfig(({ mode }) => {
           "forgot-password",
           "private",
           "home",
+          "workouts",
+          "workouts/air-squats",
         ]) {
           this.emitFile({
             type: "asset",

@@ -63,9 +63,14 @@ inches; the forms convert to kilograms and centimeters when metric is selected.
 The Workouts library starts with Air Squats. Search and filters cover muscle group,
 equipment, and difficulty; favorites and plans are saved per profile. Apply
 `0007_exercise_library.sql` with the other migrations. Exercise illustrations are
-private B2 objects; the API returns short-lived signed image URLs. The three
-provided poses loop automatically in the order 1–2–3–2–1 (a still image is used
-when reduced motion is enabled).
+private B2 objects; the API returns short-lived signed image URLs. List cards show
+image 3 as a still. On the exercise details page, the three provided poses loop
+automatically in the order 1–2–3–2–1 (a still image is used when reduced motion is enabled).
+
+The list lives at `/page/workouts`; exercise details have their own page, starting
+with `/page/workouts/air-squats`. Both require a signed-in session and selected
+profile. When adding an exercise, also add its detail path to the static route
+list in `apps/web/vite.config.js` so direct links work on GitHub Pages.
 
 Storage deployments use repository variables `B2_ENDPOINT` and `B2_BUCKET`, and
 encrypted secrets `B2_KEY_ID` and `B2_APPLICATION_KEY`. Use a read-only key scoped

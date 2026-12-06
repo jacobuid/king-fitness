@@ -213,14 +213,18 @@ function Layout() {
       "/": "Sign in",
       [paths.private]: "Profiles",
       "/page/home": "Home",
+      "/page/workouts": "Workouts",
       [paths.verify]: "Verify email",
       [paths.forgot]: "Reset password",
       [paths.signin]: "Sign in",
     };
     const path = location.pathname.replace(/\/$/, "") || "/";
-    document.title = `${titles[path] || "Page not found"} · ${appConfig.name}`;
+    const title = path.startsWith("/page/workouts/") ? "Exercise details" : titles[path];
+    document.title = `${title || "Page not found"} · ${appConfig.name}`;
   }, [location.pathname]);
-  if (![paths.private, "/page/home"].includes(location.pathname.replace(/\/$/, ""))) {
+  const path = location.pathname.replace(/\/$/, "");
+  if (![paths.private, "/page/home", "/page/workouts"].includes(path) &&
+    !/^\/page\/workouts\/[a-z0-9-]+$/.test(path)) {
     return <PublicAuth />;
   }
   return <Private />;
@@ -545,10 +549,13 @@ function Private() {
       </div>
     );
   if (!isSignedIn) return <Navigate to={paths.signin} replace />;
-  if (location.pathname.replace(/\/$/, "") === "/page/home") {
+  const path = location.pathname.replace(/\/$/, "");
+  const workoutDetail = path.match(/^\/page\/workouts\/([a-z0-9-]+)$/);
+  if (path === "/page/home" || path === "/page/workouts" || workoutDetail) {
     if (!location.state?.profile) return <Navigate to={paths.private} replace />;
     return <SiteHome
       profile={location.state.profile}
+      exerciseId={workoutDetail?.[1]}
       accountControl={<Profile />}
       moreControl={<Profile bottomNavigation />}
     />;

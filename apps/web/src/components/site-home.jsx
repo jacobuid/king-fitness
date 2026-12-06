@@ -1,10 +1,11 @@
 import React from "react";
-import { useSearchParams } from "react-router-dom";
+import { useLocation, useSearchParams } from "react-router-dom";
 import { BottomNavigation } from "@/components/bottom-navigation";
 import { ProfileAvatar } from "@/components/profile-avatar";
 import { appConfig } from "@/lib/app-config";
 import { WorkoutsLibrary } from "@/components/workouts-library";
 import { PlansLibrary } from "@/components/plans-library";
+import { WorkoutDetail } from "@/components/workout-detail";
 
 const sections = {
   plans: { title: "Plans", description: "Your workout plans will appear here." },
@@ -13,14 +14,18 @@ const sections = {
   progress: { title: "Progress", description: "Your workout progress will appear here." },
 };
 
-export function SiteHome({ profile, accountControl, moreControl }) {
+export function SiteHome({ profile, accountControl, moreControl, exerciseId }) {
+  const location = useLocation();
   const [searchParams] = useSearchParams();
-  const activeView = searchParams.get("view");
+  const activeView = location.pathname.startsWith("/page/workouts")
+    ? "workouts" : searchParams.get("view");
   const section = sections[activeView];
   const base = import.meta.env.BASE_URL;
   const isLibrary = activeView === "workouts" || activeView === "plans";
   let content;
-  if (activeView === "workouts") content = <WorkoutsLibrary key={profile.id} profile={profile} />;
+  if (exerciseId) content = <WorkoutDetail key={`${profile.id}:${exerciseId}`}
+    profile={profile} exerciseId={exerciseId} />;
+  else if (activeView === "workouts") content = <WorkoutsLibrary key={profile.id} profile={profile} />;
   else if (activeView === "plans") content = <PlansLibrary key={profile.id} profile={profile} />;
   else content = <section className="site-home">
     <ProfileAvatar avatar={profile.avatar} className="profile-row__avatar" />
