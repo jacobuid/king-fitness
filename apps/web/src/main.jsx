@@ -22,6 +22,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Card,
   CardHeader,
@@ -275,6 +276,7 @@ function AuthForm({ mode }) {
   const [stage, setStage] = useState("start");
   const [email, setEmail] = useState("");
   const [needsCode, setNeedsCode] = useState(false);
+  const [rememberMe, setRememberMe] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -325,7 +327,7 @@ function AuthForm({ mode }) {
           await call("sign-in/email", {
             email: data.email.trim(),
             password: data.password,
-            rememberMe: false,
+            rememberMe,
             ...(needsCode ? { loginCode: data.loginCode } : {}),
           });
           navigate(paths.private, { replace: true });
@@ -456,6 +458,13 @@ function AuthForm({ mode }) {
                     maxLength={6}
                   />
                 )}
+                {mode === "signin" && <div className="flex items-center gap-3">
+                  <Checkbox id="remember-session" checked={rememberMe}
+                    onCheckedChange={(checked) => setRememberMe(checked === true)} />
+                  <Label htmlFor="remember-session" className="text-sm leading-normal">
+                    Stay signed in for up to 3 years
+                  </Label>
+                </div>}
                 <Button
                   type="submit"
                   variant={mode === "signin" ? "primary-solid" : "default"}
@@ -560,7 +569,7 @@ function Private() {
       moreControl={<Profile bottomNavigation />}
     />;
   }
-  return <ProfileSelection user={user} accountControl={<Profile />} />;
+  return <ProfileSelection key={user.id} user={user} accountControl={<Profile />} />;
 }
 
 createRoot(document.getElementById("root")).render(

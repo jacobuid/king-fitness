@@ -32,6 +32,8 @@ async function mockAuth(page, overrides = {}) {
       body:
         operation === "account/sessions"
           ? []
+          : operation === "access-pass"
+            ? { ...identity, accessPass: { token: "test-access-pass", expiresAt: "2099-01-01T00:00:00Z" } }
           : operation === "get-session"
             ? identity
             : operation === "sign-in/email"
@@ -301,7 +303,7 @@ test("sign in, refresh private page, account menu, and logout", async ({
     "Profiles",
   );
   await page.getByRole("button", { name: "Open profile menu" }).click();
-  await page.getByRole("menuitem", { name: "Account", exact: true }).click();
+  await page.getByRole("button", { name: "Account", exact: true }).click();
   await expect(page.getByRole("dialog")).toContainText("test@example.com");
   await expect(
     page.getByRole("dialog").getByRole("heading", { name: "Change password" }),
@@ -341,7 +343,7 @@ test("sign in, refresh private page, account menu, and logout", async ({
   });
   await page.getByRole("button", { name: "Close", exact: true }).click();
   await page.getByRole("button", { name: "Open profile menu" }).click();
-  await page.getByRole("menuitem", { name: "Logout" }).click();
+  await page.getByRole("button", { name: "Logout" }).click();
   await expect(page).toHaveURL(/king-bootstrap\/$/);
   await page.goto(base + "/page/private");
   await expect(page).toHaveURL(/page\/signin/);
@@ -430,6 +432,99 @@ test("password reset validates confirmation and submits the new password", async
     otp: "123456",
     password: "New-password1!",
   });
+});
+
+test("remembered sign in persists for SDK restoration without signing in again", async ({ page }) => {
+  const requests = await mockAuth(page);
+  await page.goto(base + "/page/signin");
+  const remember = page.getByRole("checkbox", { name: "Stay signed in for up to 3 years" });
+  await expect(remember).not.toBeChecked();
+  await remember.check();
+  await page.getByLabel("Email address").fill("test@example.com");
+  await page.getByLabel("Password", { exact: true }).fill("Existing-password1!");
+  await page.getByRole("button", { name: "Log In", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Profiles", exact: true })).toBeVisible();
+  expect(requests.find((request) => request.operation === "sign-in/email").data.rememberMe).toBe(true);
+  const storage = await page.evaluate(() => {
+    const key = "king-auth:browser:https://kingauth.app/api/browser:app:/king-bootstrap/";
+    return { remembered: Boolean(localStorage.getItem(key)), temporary: Boolean(sessionStorage.getItem(key)) };
+  });
+  expect(storage).toEqual({ remembered: true, temporary: false });
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Profiles", exact: true })).toBeVisible();
+  expect(requests.filter((request) => request.operation === "sign-in/email")).toHaveLength(1);
+});
+
+test("access passes are reused and renewed on demand without focus polling", async ({ page }) => {
+  const clockStart = Date.parse("2030-01-01T00:00:00Z");
+  await page.clock.install({ time: new Date(clockStart) });
+  let issued = 0;
+  const requests = await mockAuth(page, {
+    "access-pass": () => ({ status: 200, body: { ...identity,
+      accessPass: { token: `access-pass-${++issued}`,
+        expiresAt: new Date(clockStart + issued * 60000).toISOString() },
+    } }),
+  });
+  await page.goto(base + "/page/signin");
+  await page.getByLabel("Email address").fill("test@example.com");
+  await page.getByLabel("Password", { exact: true }).fill("Existing-password1!");
+  await page.getByRole("checkbox", { name: "Stay signed in for up to 3 years" }).check();
+  await page.getByRole("button", { name: "Log In", exact: true }).click();
+  await page.getByRole("button", { name: "Tester Owner" }).click();
+  const navigation = page.getByRole("navigation", { name: "Main navigation" });
+  await navigation.getByRole("link", { name: "Plans", exact: true }).click();
+  await expect(page.getByRole("link", { name: "Browse exercises" })).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await navigation.getByRole("link", { name: "Workouts", exact: true }).click();
+  await expect(page.getByText("No exercises found", { exact: true })).toBeVisible();
+  expect(issued).toBe(1);
+  expect(requests.filter((request) => request.operation === "get-session")).toHaveLength(1);
+  await page.clock.runFor(61000);
+  expect(issued).toBe(1);
+  await navigation.getByRole("link", { name: "Plans", exact: true }).click();
+  await expect(page.getByRole("link", { name: "Browse exercises" })).toBeVisible();
+  expect(issued).toBe(2);
+  expect(requests.filter((request) => request.operation === "sign-in/email")).toHaveLength(1);
+});
+
+test("API rejection rechecks a revoked session without replaying profile changes", async ({ page }) => {
+  let revoked = false;
+  let writes = 0;
+  await mockAuth(page, {
+    "get-session": () => revoked
+      ? { status: 401, body: { message: "Session expired" } }
+      : { status: 200, body: identity },
+  });
+  await page.route("https://fitness-api.test/api/profiles/**", (route) => {
+    writes++;
+    revoked = true;
+    return route.fulfill({ status: 401, json: { error: "Session expired" } });
+  });
+  await page.goto(base + "/page/signin");
+  await page.getByLabel("Email address").fill("test@example.com");
+  await page.getByLabel("Password", { exact: true }).fill("Existing-password1!");
+  await page.getByRole("button", { name: "Log In", exact: true }).click();
+  await page.getByRole("button", { name: "Edit Tester", exact: true }).click();
+  await page.getByRole("button", { name: "Save changes", exact: true }).click();
+  await expect(page).toHaveURL(/page\/signin/);
+  expect(writes).toBe(1);
+});
+
+test("API authorization failure with a valid session does not start a refresh loop", async ({ page }) => {
+  const requests = await mockAuth(page);
+  let loads = 0;
+  await page.route("https://fitness-api.test/api/profiles", (route) => {
+    loads++;
+    return route.fulfill({ status: 401, json: { error: "API access denied" } });
+  });
+  await page.goto(base + "/page/signin");
+  await page.getByLabel("Email address").fill("test@example.com");
+  await page.getByLabel("Password", { exact: true }).fill("Existing-password1!");
+  await page.getByRole("button", { name: "Log In", exact: true }).click();
+  await expect(page.getByRole("alert")).toHaveText("API access denied");
+  await expect.poll(() => requests.filter((request) => request.operation === "get-session").length)
+    .toBe(2);
+  expect(loads).toBe(1);
 });
 
 test("a failed startup session check does not expose private content", async ({
@@ -568,7 +663,7 @@ test("profile selection uses the signed-in owner and exposes settings and wizard
   const back = page.getByRole("link", { name: "Back", exact: true });
   await expect(back).toHaveCount(0);
   await page.getByRole("button", { name: "Open profile menu" }).click();
-  await page.getByRole("menuitem", { name: "Change profile", exact: true }).click();
+  await page.getByRole("button", { name: "Change profile", exact: true }).click();
   await expect(back).toBeVisible();
   const bounds = await back.boundingBox();
   expect(Math.abs(bounds.x + bounds.width / 2 - 410)).toBeLessThan(2);
@@ -725,7 +820,7 @@ test("profile editor fills the viewport, scrolls under a fixed header, saves and
   await page.reload();
   await expect(page.getByRole("heading", { name: "Welcome, Sam." })).toBeVisible();
   await page.getByRole("button", { name: "Open profile menu" }).click();
-  await page.getByRole("menuitem", { name: "Change profile", exact: true }).click();
+  await page.getByRole("button", { name: "Change profile", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Profiles", exact: true })).toBeVisible();
   await page.getByRole("link", { name: "Back", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Welcome, Sam." })).toBeVisible();

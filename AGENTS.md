@@ -43,9 +43,13 @@ only when requested. The frontend must run without the optional data/storage API
 - Profile must offer Logout and Account. Account opens King Auth's native
   `Account` controls in a shadcn modal, styled to match the site; retain its
   email/password changes and session/device management.
-- The Worker centrally verifies bearer credentials from `useAuth().getToken()`
-  using `createKingAuthVerifier`. Set `WEB_ORIGIN` to the exact frontend origin,
-  without its project path. Opaque tokens are not JWT identity claims.
+- The frontend obtains short-lived API passes with `useAuth().getAccessToken()`.
+  The SDK caches and renews them on demand using its remembered browser session.
+  The Worker uses `createKingAuthVerifier({ verification: 'access-pass', ... })`
+  to verify signatures, audience, and expiry locally. Set `WEB_ORIGIN` to the exact
+  frontend origin, without its project path. Never send an opaque `getToken()`
+  credential to this API. Revocation can take up to 30 minutes to reach the API;
+  passes never outlive the underlying session deadline.
 - If adopting access passes, update both ends together and document revocation
   behavior. Never mix token/verification modes or trust saved browser state alone.
 

@@ -18,6 +18,16 @@ npm run dev
 
 Open the local URL printed in your terminal. Sign in with a King Auth account.
 
+Sign-in offers an optional **Stay signed in for up to 3 years** checkbox. King Auth
+stores remembered credentials in localStorage; otherwise it uses sessionStorage
+with a one-day ceiling. The SDK silently checks saved sessions at startup. API
+requests use short-lived access passes, cached in memory and renewed on demand
+with `getAccessToken()`, without a timer or focus polling. The Worker verifies
+passes locally using King Auth's cached signing keys. API 401 responses recheck
+the session without replaying submitted changes. Revocation can take up to 30
+minutes to reach the API. An expired/revoked remembered credential requires signing
+in again; pass renewal does not extend its fixed expiry.
+
 Customize the app name, logo, description, button color, and backend address in
 `apps/web/app.config.js`. The appearance menu supports light, dark, and system
 mode and remembers your choice.

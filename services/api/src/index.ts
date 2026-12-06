@@ -22,7 +22,9 @@ async function authorize(request: Request, env: Env) {
     const site = new URL(env.WEB_ORIGIN)
     const local = site.protocol === 'http:' &&
       ['localhost', '127.0.0.1', '[::1]'].includes(site.hostname)
-    verifier = createKingAuthVerifier({ origin: env.WEB_ORIGIN, allowLocalhost: local })
+    verifier = createKingAuthVerifier({
+      origin: env.WEB_ORIGIN, allowLocalhost: local, verification: 'access-pass',
+    })
     verifiers.set(env.WEB_ORIGIN, verifier)
   }
   return (await verifier.getSession(request))?.user.id || null
