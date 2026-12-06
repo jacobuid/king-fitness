@@ -4,10 +4,15 @@ import { cn } from "@/lib/utils";
 import { ExerciseAnimation } from "@/components/exercise-animation";
 
 const sequence = [0, 1, 2, 1];
+// Align each airborne head with its grounded position in the 887px-wide frames.
+const hopsOffsets = { man: 18.8, woman: 37.9, boy: 43.1, girl: 83.1 };
 
 export function ExerciseIllustration({ exercise, className, animate = false }) {
   if (exercise.sprite) {
     const { sprite } = exercise;
+    const hopsAvatar = exercise.id === "vertical-hopps"
+      ? sprite.src.match(/\/(man|woman|boy|girl)-vertical-hopps\.png(?:\?|$)/)?.[1]
+      : null;
     const frame = Math.min(2, sprite.frameCount - 1);
     const position = sprite.frameCount > 1 ? frame / (sprite.frameCount - 1) * 100 : 0;
     return <div className={cn("exercise-illustration exercise-illustration--sprite", className)}>
@@ -17,11 +22,12 @@ export function ExerciseIllustration({ exercise, className, animate = false }) {
           animate && exercise.id === "lateral-shuffle" && "exercise-animation--shuffle",
           animate && exercise.id === "lunges" && /\/man-lunges\.png(?:\?|$)/.test(sprite.src) &&
             "exercise-animation--male-lunges",
-          animate && exercise.id === "vertical-hopps" &&
-            /\/man-vertical-hopps\.png(?:\?|$)/.test(sprite.src) &&
-            "exercise-animation--male-hops",
+          animate && hopsAvatar && "exercise-animation--hops",
         )}
-        style={{ "--sprite-still-position": `${position}%` }}
+        style={{
+          "--sprite-still-position": `${position}%`,
+          "--sprite-hops-offset": hopsAvatar ? `${hopsOffsets[hopsAvatar] / 887 * 100}%` : "0%",
+        }}
         label={`${exercise.name} ${animate ? "movement demonstration" : "illustration"}`} />
     </div>;
   }

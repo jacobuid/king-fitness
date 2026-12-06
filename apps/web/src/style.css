@@ -1279,14 +1279,14 @@
   animation-timing-function: var(--sprite-timing), steps(1, end);
 }
 
-.exercise-animation--male-hops[data-status="ready"][data-multiple="true"] {
+.exercise-animation--hops[data-status="ready"][data-multiple="true"] {
   animation-name: var(--sprite-animation-name), exercise-hops-alignment;
   animation-timing-function: var(--sprite-timing), steps(1, end);
 }
 
 @keyframes exercise-hops-alignment {
   0% { transform: translateX(0); }
-  50%, 100% { transform: translateX(4%); }
+  50%, 100% { transform: translateX(var(--sprite-hops-offset)); }
 }
 
 @keyframes exercise-lunges-alignment {
