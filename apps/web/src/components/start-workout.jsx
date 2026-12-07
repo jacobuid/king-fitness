@@ -49,7 +49,10 @@ export function StartWorkout({ profile, onActiveChange }) {
       {selected ? <>
         <article className="workout-flow__ready">
           <h2>{selected.name}</h2>
-          <p>{selected.description || "Your exercises, in your chosen order."}</p>
+          {selected.description && <p>{selected.description}</p>}
+          <p className="min-w-0 truncate" title={selected.exercises.map((item) => item.name).join(", ")}>
+            {selected.exercises.map((item) => item.name).join(", ") || "No exercises added yet."}
+          </p>
           <div className="workout-flow__ready-stats">
             <span>{selected.exercises.length} {selected.exercises.length === 1 ? "exercise" : "exercises"}</span>
             <span>{estimateLabel(selected.exercises)}</span>

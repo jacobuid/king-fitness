@@ -138,14 +138,20 @@ test("guided workout searches routines, runs timers and sets, and saves results 
   await page.getByRole("button", { name: "START!", exact: true }).click();
   await expect(page.getByRole("navigation", { name: "Main navigation" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Plank", exact: true })).toBeVisible();
-  await page.clock.runFor(2100);
+  await expect(page.getByRole("timer", { name: "Starting in", exact: true })).toHaveText("5");
+  await page.clock.runFor(5000);
+  await expect(page.getByRole("timer", { name: "Starting in", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("timer", { name: "Work remaining", exact: true })).toHaveText("00:02");
+  await page.getByRole("button", { name: "Complete", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Rest", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Pause", exact: true }).click();
   const frozen = await page.getByRole("timer", { name: "Rest remaining" }).textContent();
   await page.clock.runFor(10000);
   await expect(page.getByRole("timer", { name: "Rest remaining" })).toHaveText(frozen);
   await page.getByRole("button", { name: "Resume", exact: true }).click();
-  await page.clock.runFor(1100);
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await expect(page.getByRole("timer", { name: "Starting in", exact: true })).toHaveText("5");
+  await page.clock.runFor(5000);
   await expect(page.getByRole("heading", { name: "Plank", exact: true })).toBeVisible();
   await expect(page.getByText("Set 2 of 2", { exact: true })).toBeVisible();
   await page.clock.runFor(2100);
@@ -153,6 +159,7 @@ test("guided workout searches routines, runs timers and sets, and saves results 
   await page.getByRole("button", { name: "Complete", exact: true }).click();
   await page.clock.runFor(1100);
   await expect(page.getByRole("heading", { name: "Air Squats", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Pause", exact: true })).toBeVisible();
   await expect(page.getByText("5 Reps", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Next Set", exact: true }).click();
   await page.clock.runFor(1100);
@@ -175,7 +182,7 @@ test("guided workout searches routines, runs timers and sets, and saves results 
 test("an active workout survives refresh and can be left without saving completion", async ({ page }) => {
   await mockAuth(page);
   const workout = { id: "manual", name: "Self paced", description: "", exercises: [
-    { id: "plank", name: "Plank", sets: null, reps: null, workSeconds: null, restSeconds: 0 },
+    { id: "plank", name: "Plank", sets: null, reps: null, workSeconds: 60, restSeconds: 0 },
   ] };
   const run = { ...workout, id: "resume-run", status: "active", startedAt: Date.now() };
   let starts = 0;

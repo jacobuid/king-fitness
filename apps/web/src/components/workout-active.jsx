@@ -3,7 +3,7 @@ import { ChevronLeft, Pause, Play, Timer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ExerciseIllustration } from "@/components/exercise-illustration";
-import { formatDuration, remainingSeconds } from "@/lib/workout-runner";
+import { formatDuration, nextWorkoutTarget, remainingSeconds } from "@/lib/workout-runner";
 
 export function WorkoutActive({ run, now, exercise, action, abandon, error }) {
   const [leaving, setLeaving] = useState(false);
@@ -11,14 +11,16 @@ export function WorkoutActive({ run, now, exercise, action, abandon, error }) {
   const [wasPaused, setWasPaused] = useState(false);
   const config = run.session.exercises[run.index];
   const resting = run.phase === "rest";
+  const preparing = run.phase === "preparing";
   const timed = resting || config.workSeconds != null;
   const paused = run.pausedAt !== null;
   const remaining = remainingSeconds(run, now);
   const done = run.phase === "exercise-done";
   const totalSets = run.session.exercises.reduce((sum, item) => sum + (item.sets ?? 1), 0);
   const progress = Math.round(run.stats.sets / totalSets * 100);
-  const next = run.pending ? run.session.exercises[run.pending.index] : null;
-  const fullDuration = resting ? config.restSeconds : config.workSeconds;
+  const restTarget = resting ? nextWorkoutTarget(run) : null;
+  const next = restTarget ? run.session.exercises[restTarget.index] : null;
+  const fullDuration = preparing ? 5 : resting ? config.restSeconds : config.workSeconds;
   const fraction = timed && fullDuration ? Math.max(0, 1 - remaining / fullDuration) : 0;
 
   function cancelLeave() {
@@ -28,6 +30,10 @@ export function WorkoutActive({ run, now, exercise, action, abandon, error }) {
 
   return (
     <section className="workout-active" aria-label="Active workout">
+      {preparing && !paused && <div className="workout-active__countdown">
+        <span key={remaining} className="workout-active__countdown-number"
+          role="timer" aria-label="Starting in">{remaining}</span>
+      </div>}
       <header className="workout-active__header">
         <Button variant="ghost" size="icon" aria-label="Leave workout" onClick={() => {
           setWasPaused(paused);
@@ -46,11 +52,12 @@ export function WorkoutActive({ run, now, exercise, action, abandon, error }) {
       <div className="flex items-center justify-between gap-3">
         <h2>{resting ? "Rest" : config.name}</h2>
         <span className="shrink-0 text-sm font-semibold">
-          Set {resting && run.pending?.index === run.index ? run.pending.set : run.set} of {config.sets ?? 1}
+          Set {restTarget?.index === run.index ? restTarget.set : run.set} of {config.sets ?? 1}
         </span>
       </div>
       {exercise && <ExerciseIllustration key={config.id} exercise={exercise}
-        animate playing={!resting && !paused && !done} className="workout-active__illustration" />}
+        animate playing={!preparing && !resting && !paused && !done}
+        className="workout-active__illustration" />}
       {!exercise && <p className="text-muted-foreground">Illustration unavailable.</p>}
       {!resting && exercise && <div className="workout-active__instructions">
         <p>{exercise.instructions?.[0]}</p>
@@ -66,7 +73,8 @@ export function WorkoutActive({ run, now, exercise, action, abandon, error }) {
           <span className="workout-active__time" role="timer" aria-label={resting ? "Rest remaining" : "Work remaining"}>
             {formatDuration(remaining)}
           </span>
-          <span>{paused ? "Paused" : done ? "Set complete" : resting ? "Resting" : "Working"}</span>
+          <span>{paused ? "Paused" : preparing ? "Get ready" :
+            done ? "Set complete" : resting ? "Resting" : "Working"}</span>
         </div>
       </div> : <div className="workout-active__target">
         {config.reps != null ? `${config.reps} Reps` : "Follow the instructions, then mark completed."}
@@ -74,12 +82,14 @@ export function WorkoutActive({ run, now, exercise, action, abandon, error }) {
       {timed && config.reps != null && !resting && <p className="text-center font-semibold">
         {config.reps} Reps
       </p>}
-      {done || !timed ? <Button variant="primary-solid" disabled={paused}
+      {done || run.phase === "work" ? <Button variant="primary-solid" disabled={paused}
         onClick={() => action("complete")}>
-        {!done && run.set < (config.sets ?? 1) ? "Next Set" :
+        {timed ? "Complete" : !done && run.set < (config.sets ?? 1) ? "Next Set" :
           config.reps == null && config.sets == null && config.workSeconds == null ? "Completed" : "Complete"}
       </Button> : null}
-      {!done && <Button variant={timed ? "primary-solid" : "secondary"}
+      {resting && <Button variant="primary-solid" disabled={paused}
+        onClick={() => action("continue")}>Continue</Button>}
+      {!done && <Button variant={resting || !timed ? "secondary" : "primary-solid"}
         onClick={() => action(paused ? "resume" : "pause")}>
         {paused ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />}
         {paused ? "Resume" : "Pause"}
@@ -87,7 +97,7 @@ export function WorkoutActive({ run, now, exercise, action, abandon, error }) {
       {done && paused && <Button variant="secondary" onClick={() => action("resume")}>Resume</Button>}
       {resting && next && <div className="workout-active__next">
         <Timer aria-hidden="true" />
-        <span>Next: {next.name} · Set {run.pending.set} of {next.sets ?? 1}</span>
+        <span>Next: {next.name} · Set {restTarget.set} of {next.sets ?? 1}</span>
       </div>}
       {!resting && !done && config.restSeconds > 0 && <div className="workout-active__next">
         <Timer aria-hidden="true" />

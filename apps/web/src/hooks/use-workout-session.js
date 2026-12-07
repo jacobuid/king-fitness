@@ -106,7 +106,9 @@ export function useWorkoutSession(profile) {
       });
       setSaved(false);
       setReady(true);
-      dispatch({ type: "start", session, now: Date.now() });
+      const started = Date.now();
+      setNow(started);
+      dispatch({ type: "start", session, now: started });
     } catch (failure) { setError(failure.message); }
     finally { setStarting(false); }
   }
