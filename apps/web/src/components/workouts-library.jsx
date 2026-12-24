@@ -25,7 +25,7 @@ export function WorkoutsLibrary({ profile }) {
   return (
     <section className="workouts-library workouts-library--exercises"
       aria-labelledby="workouts-heading">
-      <header className="workouts-library__header">
+      <header className="workouts-library__header page-heading">
         <h1 id="workouts-heading">Exercises</h1>
       </header>
       <ExerciseFilters value={filters} onChange={setFilters} />

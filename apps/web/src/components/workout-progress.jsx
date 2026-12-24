@@ -19,7 +19,7 @@ export function WorkoutProgress({ profile }) {
   }, [api, profile.id, revision]);
   return (
     <section className="workout-flow workout-flow--progress" aria-label="Workout progress history">
-      <h1>Progress</h1>
+      <h1 className="page-heading">Progress</h1>
       {error && <div role="alert"><p>{error}</p>
         <Button variant="secondary" onClick={() => setRevision((value) => value + 1)}>Retry</Button>
       </div>}

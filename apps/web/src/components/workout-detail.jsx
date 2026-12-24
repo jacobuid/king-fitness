@@ -23,7 +23,7 @@ export function WorkoutDetail({ profile, exerciseId }) {
         <h1>Exercise not found</h1><p>Return to Exercises to choose another exercise.</p>
       </div>}
       {!loading && !error && exercise && <>
-        <header className="workouts-library__header">
+        <header className="workouts-library__header page-heading">
           <h1>{exercise.name}</h1><p>{exercise.equipment} · {exercise.difficulty}</p>
         </header>
         <div className="exercise-detail__layout">

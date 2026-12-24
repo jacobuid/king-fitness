@@ -15,7 +15,7 @@ export function WorkoutCompleted({ session, onFinish }) {
     <section className="workout-flow workout-flow--completed workout-flow--fixed-header"
       aria-label="Workout completed">
       <div className="workout-flow__completed-icon"><Check aria-hidden="true" strokeWidth={4} /></div>
-      <h1>Workout complete!</h1>
+      <h1 className="page-heading">Workout complete!</h1>
       <h2>{run.session.name}</h2>
       <div className="workout-flow__ready-content">
       <dl className="workout-flow__metrics">

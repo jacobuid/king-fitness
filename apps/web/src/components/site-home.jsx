@@ -38,7 +38,7 @@ export function SiteHome({ profile, accountControl, moreControl, exerciseId }) {
   else if (activeView === "progress") content = <WorkoutProgress key={profile.id} profile={profile} />;
   else content = <section className="site-home">
     <ProfileAvatar avatar={profile.avatar} className="profile-row__avatar" />
-    <h1>{section ? section.title : `Welcome, ${profile.name}.`}</h1>
+    <h1 className="page-heading">{section ? section.title : `Welcome, ${profile.name}.`}</h1>
     <p>{section ? section.description : "Your King Fitness space."}</p>
   </section>;
   return (

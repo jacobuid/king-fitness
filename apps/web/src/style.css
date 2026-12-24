@@ -1138,6 +1138,11 @@
   overflow: hidden;
 }
 
+.page-heading {
+  margin-top: 48px;
+  flex-shrink: 0;
+}
+
 .profiles__main--library .profiles__logo {
   width: min(65%, 300px);
   margin: 0 auto 8px;
