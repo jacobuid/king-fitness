@@ -176,7 +176,7 @@ test("guided workout searches routines, runs timers and sets, and saves results 
   await page.getByRole("button", { name: "Finish Workout", exact: true }).click();
   await page.getByRole("link", { name: "Progress", exact: true }).click();
   await expect(page.getByText("1 workout completed", { exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Mixed routine", exact: true })).toBeVisible();
+  await expect(page.getByText("Mixed routine", { exact: true })).toBeVisible();
 });
 
 test("an active workout survives refresh and can be left without saving completion", async ({ page }) => {
@@ -998,6 +998,59 @@ test("sign-in matches mobile and tablet layouts and password visibility is acces
   await expect(page).toHaveURL(/page\/forgot-password/);
 });
 
+
+test("viewport stays fixed while profile and workout lists scroll internally", async ({ page }, testInfo) => {
+  await mockAuth(page);
+  const members = Array.from({ length: 12 }, (_, index) => ({
+    id: `member-${index}`, name: `Member ${index + 1}`, role: "Member", avatar: "woman",
+  }));
+  await page.route("https://fitness-api.test/api/profiles", (route) =>
+    route.fulfill({ json: members }));
+  await page.route("https://fitness-api.test/api/plans**", (route) => route.fulfill({
+    json: Array.from({ length: 20 }, (_, index) => ({
+      id: `routine-${index}`, name: `Routine ${index + 1}`, exercises: [],
+    })),
+  }));
+  await page.setViewportSize({ width: 820, height: 1094 });
+  await page.goto(base + "/page/signin");
+  await page.getByLabel("Email address").fill("test@example.com");
+  await page.getByLabel("Password", { exact: true }).fill("Existing-password1!");
+  await page.getByRole("button", { name: "Log In", exact: true }).click();
+  const list = page.getByRole("group", { name: "Choose a profile", exact: true });
+  for (const [width, height] of [[390, 844], [820, 1094], [1180, 768]]) {
+    await page.setViewportSize({ width, height });
+    await page.locator(".profiles__logo").evaluate((img) => img.decode());
+    await expect(list).toBeVisible();
+    const sizing = await list.evaluate((element) => ({
+      height: element.clientHeight,
+      total: element.scrollHeight,
+      row: element.querySelector(".profile-row").getBoundingClientRect().height,
+    }));
+    expect(sizing.total).toBeGreaterThan(sizing.height);
+    expect(sizing.height / (sizing.row + 12)).toBeGreaterThan(2.5);
+    expect(sizing.height / (sizing.row + 12)).toBeLessThanOrEqual(4.1);
+    const add = await page.getByRole("button", { name: "Add Profile", exact: true }).boundingBox();
+    const manage = await page.getByRole("button", { name: "Delete Profile", exact: true }).boundingBox();
+    expect(add.y + add.height).toBeLessThanOrEqual(height);
+    expect(manage.y + manage.height).toBeLessThanOrEqual(height);
+    await list.getByRole("button", { name: "Member 12 Member", exact: true }).focus();
+    await expect.poll(() => list.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+    expect(await page.evaluate(() => ({
+      height: document.documentElement.scrollHeight, windowY: window.scrollY,
+    }))).toEqual({ height, windowY: 0 });
+    await expect(page.getByRole("heading", { name: "Profiles", exact: true })).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath(`profiles-${width}.png`) });
+  }
+  await page.getByRole("button", { name: "Tester Owner", exact: true }).click();
+  await page.getByRole("link", { name: "Workouts", exact: true }).click();
+  const content = page.locator(".profiles__content");
+  await page.getByRole("button", { name: "Edit Routine 20", exact: true }).focus();
+  await expect.poll(() => content.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+  await expect(page.getByRole("navigation", { name: "Main navigation" })).toBeVisible();
+  expect(await page.evaluate(() => ({
+    height: document.documentElement.scrollHeight, windowY: window.scrollY,
+  }))).toEqual({ height: 768, windowY: 0 });
+});
 
 test("profile selection uses the signed-in owner and exposes settings and wizard entry", async ({
   page,

@@ -40,10 +40,12 @@ export function WorkoutProgress({ profile }) {
         </p>}
         <div className="grid gap-3">
           {data.workouts.map((workout) => <article className="workout-flow__history" key={workout.id}>
-            <h3>{workout.name}</h3>
-            <time dateTime={new Date(workout.completedAt).toISOString()}>
-              {new Date(workout.completedAt).toLocaleString()}
-            </time>
+            <h3><time dateTime={new Date(workout.completedAt).toISOString()}>
+              {new Date(workout.completedAt).toLocaleString(undefined, {
+                month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit",
+              })}
+            </time></h3>
+            <p className="workout-flow__history-name">{workout.name}</p>
             <p>{formatDuration(workout.durationSeconds)} · {workout.exercisesCompleted} exercises
               {` · ${workout.setsCompleted} sets · ${workout.repsCompleted} reps`}</p>
           </article>)}

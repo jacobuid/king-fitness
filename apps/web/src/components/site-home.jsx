@@ -46,7 +46,7 @@ export function SiteHome({ profile, accountControl, moreControl, exerciseId }) {
       {!running && <div className="profiles__toolbar">{accountControl}</div>}
       <main id="main" className={`profiles__main ${isLibrary ? "profiles__main--library" : ""}`}>
         {!running && <img className="profiles__logo" src={appConfig.logoUrl} alt={appConfig.name} />}
-        {content}
+        <div className="profiles__content">{content}</div>
       </main>
       {!running && <BottomNavigation profile={profile} activeView={activeView} moreControl={moreControl} />}
     </div>
