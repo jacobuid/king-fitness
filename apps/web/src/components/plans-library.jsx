@@ -52,7 +52,7 @@ export function PlansLibrary({ profile }) {
     finally { setDeleting(false); }
   }
   return <section className="workouts-library workout-list" aria-labelledby="plans-heading">
-    <header className="workouts-library__header"><h1 id="plans-heading">Workouts</h1>
+    <header className="workouts-library__header page-heading"><h1 id="plans-heading">Workouts</h1>
       <p>Your exercises. Your workout.</p></header>
     <Button ref={createButton} variant="primary-solid" onClick={() => setEditor({ workout: null })}>
       <Plus aria-hidden="true" />Create workout

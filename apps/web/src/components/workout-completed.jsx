@@ -14,7 +14,7 @@ export function WorkoutCompleted({ session, onFinish }) {
   return (
     <section className="workout-flow workout-flow--completed" aria-label="Workout completed">
       <div className="workout-flow__completed-icon"><Check aria-hidden="true" strokeWidth={4} /></div>
-      <h1>Workout complete!</h1>
+      <h1 className="page-heading">Workout complete!</h1>
       <h2>{run.session.name}</h2>
       <dl className="workout-flow__metrics">
         {metrics.map(([Icon, label, value]) => <div key={label}>
