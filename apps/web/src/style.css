@@ -1479,41 +1479,6 @@
   padding: 4px;
 }
 
-.workout-flow__choice {
-  height: auto;
-  justify-content: flex-start;
-  white-space: normal;
-  padding: 16px 12px;
-  border: 1px solid var(--border);
-  border-left: 3px solid var(--primary);
-  border-radius: 0;
-  background: var(--background);
-  text-align: left;
-}
-
-.workout-flow__choice > svg {
-  flex-shrink: 0;
-  width: 26px;
-  height: 26px;
-  margin-right: 6px;
-}
-
-.workout-flow__choice-text {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.workout-flow__choice-text strong {
-  font-size: 18px;
-}
-
-.workout-flow__choice-text > span {
-  color: var(--muted-foreground);
-  font-size: 13px;
-}
-
 .workout-flow__ready {
   display: grid;
   gap: 24px;
@@ -2165,6 +2130,22 @@
 .workout-plan__icon {
   width: 76px;
   height: 76px;
+}
+
+.workout-plan--selectable {
+  cursor: pointer;
+}
+
+.workout-plan__name {
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.workout-plan__name:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 4px;
 }
 
 .workout-plan__icon-button {
