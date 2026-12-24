@@ -27,7 +27,7 @@ export function StartWorkout({ profile, onActiveChange }) {
   }, [active, library.reload]);
 
   if (!session.ready) return <section className="workout-flow">
-    <h1 className="page-heading">Start workout</h1><p role="status">Restoring your workout…</p>
+    <h1>Start workout</h1><p role="status">Restoring your workout…</p>
     {session.error && <div role="alert"><p>{session.error}</p>
       <Button variant="secondary" onClick={() => window.location.reload()}>Retry</Button>
     </div>}
@@ -45,7 +45,7 @@ export function StartWorkout({ profile, onActiveChange }) {
   return (
     <section className="workout-flow">
       <ProfileAvatar avatar={profile.avatar} className="workout-flow__avatar" />
-      <header className="page-heading">
+      <header>
         <h1>Start workout</h1><p>Choose a workout to get started.</p>
       </header>
       {selected ? <>
