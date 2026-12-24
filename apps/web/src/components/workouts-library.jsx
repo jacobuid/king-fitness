@@ -23,19 +23,22 @@ export function WorkoutsLibrary({ profile }) {
       (!filters.favorites || exercise.favorite);
   });
   return (
-    <section className="workouts-library" aria-labelledby="workouts-heading">
+    <section className="workouts-library workouts-library--exercises"
+      aria-labelledby="workouts-heading">
       <header className="workouts-library__header">
         <h1 id="workouts-heading">Exercises</h1>
       </header>
       <ExerciseFilters value={filters} onChange={setFilters} />
+      {!loading && !error && <p className="workouts-library__count" role="status">
+        {filtered.length} {filtered.length === 1 ? "exercise" : "exercises"}
+      </p>}
+      <div className="workouts-library__results" role="region" aria-label="Exercise tiles"
+        tabIndex={0}>
       {loading && <p role="status">Loading exercises…</p>}
       {error && <div className="workouts-library__empty" role="alert">
         <p>{error}</p><Button variant="secondary" onClick={reload}>Retry</Button>
       </div>}
       {!loading && !error && <>
-        <p className="workouts-library__count" role="status">
-          {filtered.length} {filtered.length === 1 ? "exercise" : "exercises"}
-        </p>
         {filtered.length === 0 && <div className="workouts-library__empty">
           <h2>No exercises found</h2><p>Try another search or clear your filters.</p>
           <Button variant="secondary" onClick={() => setFilters(emptyFilters)}>Clear filters</Button>
@@ -65,6 +68,7 @@ export function WorkoutsLibrary({ profile }) {
           ))}
         </div>
       </>}
+      </div>
       {planExercise && <ExercisePlanPicker exercise={planExercise} profile={profile}
         onClose={() => setPlanExercise(null)} />}
     </section>

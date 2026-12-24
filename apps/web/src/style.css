@@ -1132,6 +1132,12 @@
   scrollbar-width: thin;
 }
 
+.profiles__content--exercise-library {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
 .profiles__main--library .profiles__logo {
   width: min(65%, 300px);
   margin: 0 auto 8px;
@@ -1141,6 +1147,32 @@
   display: grid;
   gap: 16px;
   padding-bottom: 24px;
+}
+
+.workouts-library--exercises {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  padding-bottom: 0;
+}
+
+.workouts-library--exercises > :not(.workouts-library__results) {
+  flex-shrink: 0;
+}
+
+.workouts-library__results {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding: 4px 4px 12px;
+}
+
+.workouts-library__results:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
 }
 
 .workouts-library__header h1 {

@@ -8,6 +8,7 @@ import { PlansLibrary } from "@/components/plans-library";
 import { WorkoutDetail } from "@/components/workout-detail";
 import { StartWorkout } from "@/components/start-workout";
 import { WorkoutProgress } from "@/components/workout-progress";
+import { cn } from "@/lib/utils";
 
 const sections = {
   plans: { title: "Workouts", description: "Your workouts will appear here." },
@@ -46,7 +47,10 @@ export function SiteHome({ profile, accountControl, moreControl, exerciseId }) {
       {!running && <div className="profiles__toolbar">{accountControl}</div>}
       <main id="main" className={`profiles__main ${isLibrary ? "profiles__main--library" : ""}`}>
         {!running && <img className="profiles__logo" src={appConfig.logoUrl} alt={appConfig.name} />}
-        <div className="profiles__content">{content}</div>
+        <div className={cn("profiles__content", activeView === "workouts" && !exerciseId &&
+          "profiles__content--exercise-library")}>
+          {content}
+        </div>
       </main>
       {!running && <BottomNavigation profile={profile} activeView={activeView} moreControl={moreControl} />}
     </div>
