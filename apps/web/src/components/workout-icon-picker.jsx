@@ -36,7 +36,7 @@ export function WorkoutIconPicker({ workout, profileId, onClose, onSaved }) {
               className="workout-icon-picker__option" disabled={saving}
               aria-pressed={(workout.icon || "calendar") === id}
               onClick={() => selectIcon(id)}>
-              <WorkoutIcon icon={id} /><span>{label}</span>
+              <WorkoutIcon icon={id} sheet={workout.iconSheet} /><span>{label}</span>
             </Button>
           ))}
         </div>

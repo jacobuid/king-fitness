@@ -2022,6 +2022,7 @@
   border: 1px solid var(--border);
   border-top: 3px solid var(--primary);
   background: var(--background);
+  min-height: 106px;
 }
 
 .workout-plan h2 {
@@ -2033,14 +2034,14 @@
 }
 
 .workout-plan__icon {
-  width: 22px;
-  height: 22px;
+  width: 76px;
+  height: 76px;
 }
 
 .workout-plan__icon-button {
   display: flex;
-  width: 44px;
-  height: 44px;
+  width: 76px;
+  height: 76px;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
@@ -2067,14 +2068,22 @@
 
 .workout-icon-picker__option {
   height: auto;
-  min-height: 88px;
+  min-height: 116px;
   flex-direction: column;
   white-space: normal;
 }
 
-.workout-icon-picker__option svg {
-  width: 28px;
-  height: 28px;
+.workout-icon-picker__option .workout-icon {
+  width: 72px;
+  height: 72px;
+}
+
+.workout-icon {
+  display: inline-block;
+  width: 76px;
+  height: 76px;
+  flex-shrink: 0;
+  background-repeat: no-repeat;
 }
 
 @media (min-width: 480px) {

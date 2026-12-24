@@ -122,7 +122,14 @@ export async function exerciseRequest(
       JOIN workout_plans p ON p.id = pe.plan_id WHERE p.user_id = ? AND p.profile_id = ?
       ORDER BY pe.position, e.name`).bind(userId, profileId)
       .all<WorkoutExercise & { planId: string; name: string }>()
+    const art = plans.length ? await db.prepare(`SELECT object_key, columns, rows
+      FROM workout_art WHERE id = ?`).bind('workout-icons-v1')
+      .first<{ object_key: string; columns: number; rows: number }>() : null
+    const iconSheet = art ? {
+      src: await signImage(art.object_key), columns: art.columns, rows: art.rows,
+    } : null
     return json(plans.map((plan) => ({ ...plan,
+      iconSheet,
       exercises: exercises.filter((item) => item.planId === plan.id)
         .map(({ id, name, sets, reps, workSeconds, restSeconds }) =>
           ({ id, name, sets, reps, workSeconds, restSeconds })),
