@@ -112,9 +112,10 @@ export async function exerciseRequest(
     return json({ favorite: body.favorite })
   }
   if (path === '/api/plans' && request.method === 'GET') {
-    const { results: plans } = await db.prepare(`SELECT id, name, description, created_at AS createdAt
+    const { results: plans } = await db.prepare(`SELECT id, name, description, icon, created_at AS createdAt
       FROM workout_plans WHERE user_id = ? AND profile_id = ? ORDER BY created_at DESC, id`)
-      .bind(userId, profileId).all<{ id: string; name: string; description: string; createdAt: string }>()
+      .bind(userId, profileId)
+      .all<{ id: string; name: string; description: string; icon: string; createdAt: string }>()
     const { results: exercises } = await db.prepare(`SELECT pe.plan_id AS planId, e.id, e.name,
       pe.sets, pe.reps, pe.work_seconds AS workSeconds, pe.rest_seconds AS restSeconds
       FROM plan_exercises pe JOIN exercises e ON e.id = pe.exercise_id
@@ -128,6 +129,20 @@ export async function exerciseRequest(
     })))
   }
   const editPlan = path.match(/^\/api\/plans\/([^/]+)$/)
+  const editIcon = path.match(/^\/api\/plans\/([^/]+)\/icon$/)
+  if (editIcon && request.method === 'PUT') {
+    const icons = ['calendar', 'baseball', 'basketball', 'soccer', 'softball',
+      'dumbbells', 'running', 'cycling', 'fitness', 'volleyball', 'football',
+      'kettlebell', 'jump-rope']
+    if (typeof body.icon !== 'string' || !icons.includes(body.icon)) {
+      return json({ error: 'Choose a valid workout icon.' }, 400)
+    }
+    const result = await db.prepare(`UPDATE workout_plans SET icon = ?
+      WHERE id = ? AND user_id = ? AND profile_id = ?`)
+      .bind(body.icon, decodeURIComponent(editIcon[1]), userId, profileId).run()
+    return result.meta.changes ? json({ icon: body.icon })
+      : json({ error: 'Workout not found' }, 404)
+  }
   if (editPlan && request.method === 'DELETE') {
     const id = decodeURIComponent(editPlan[1])
     const results = await db.batch([

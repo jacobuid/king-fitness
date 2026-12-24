@@ -1,12 +1,14 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { CalendarDays, Pencil, Plus } from "lucide-react";
+import { Pencil, Plus } from "lucide-react";
 import { useApi } from "@/hooks/use-api";
 import { Button } from "@/components/ui/button";
 import { WorkoutEditor } from "@/components/form/workout-editor";
 import { SwipeDeleteRow } from "@/components/ui/swipe-delete-row";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/ui/toast";
+import { WorkoutIconTrigger } from "@/components/workout-icon";
+import { WorkoutIconPicker } from "@/components/workout-icon-picker";
 
 export function PlansLibrary({ profile }) {
   const api = useApi();
@@ -21,6 +23,7 @@ export function PlansLibrary({ profile }) {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
+  const [iconTarget, setIconTarget] = useState(null);
   useEffect(() => {
     let active = true;
     setLoading(true);
@@ -70,7 +73,7 @@ export function PlansLibrary({ profile }) {
             setDeleteTarget(plan);
           }}>
         <article className="workout-plan">
-          <CalendarDays className="workout-plan__icon" aria-hidden="true" />
+          <WorkoutIconTrigger workout={plan} onChoose={setIconTarget} />
           <div className="workout-plan__info">
             <h2>{plan.name}</h2>
             <p className="text-sm text-muted-foreground">
@@ -92,6 +95,12 @@ export function PlansLibrary({ profile }) {
       onClose={() => setEditor(null)} onSaved={() => {
         setEditor(null);
         setRevision((value) => value + 1);
+      }} />}
+    {iconTarget && <WorkoutIconPicker workout={iconTarget} profileId={profile.id}
+      onClose={() => setIconTarget(null)} onSaved={(icon) => {
+        setPlans((current) => current.map((plan) => plan.id === iconTarget.id
+          ? { ...plan, icon } : plan));
+        setIconTarget(null);
       }} />}
     <ConfirmDialog open={Boolean(deleteTarget)} title="Delete workout?"
       confirmLabel="Delete workout" onConfirm={deleteWorkout} busy={deleting} error={deleteError}
