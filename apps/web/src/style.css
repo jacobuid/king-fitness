@@ -1132,7 +1132,7 @@
   scrollbar-width: thin;
 }
 
-.profiles__content--exercise-library {
+.profiles__content--fixed-header {
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -1423,6 +1423,37 @@
   color: var(--muted-foreground);
 }
 
+.workout-flow--progress {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  flex-direction: column;
+  gap: 16px;
+  padding-bottom: 0;
+}
+
+.workout-flow--progress > :not(.workout-flow__results) {
+  flex-shrink: 0;
+}
+
+.workout-flow__results {
+  display: grid;
+  align-content: start;
+  flex: 1;
+  min-height: 0;
+  gap: 12px;
+  padding: 4px 4px 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.workout-flow__results:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
 .workout-flow__avatar {
   width: 56px;
   height: 56px;
@@ -1575,6 +1606,37 @@
 .workout-flow__metrics dd {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+}
+
+.workout-flow__metrics--summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.workout-flow__metrics--summary > div {
+  display: grid;
+  min-width: 0;
+  justify-content: start;
+  gap: 8px;
+  padding: 12px;
+  border-top: 0;
+}
+
+.workout-flow__metrics--summary > div:nth-child(even) {
+  border-left: 1px solid var(--border);
+}
+
+.workout-flow__metrics--summary > div:nth-child(n + 3) {
+  border-top: 1px solid var(--border);
+}
+
+.workout-flow__metrics--summary dt {
+  gap: 8px;
+  font-size: 14px;
+}
+
+.workout-flow__metrics--summary dd {
+  font-size: 20px;
 }
 
 .workout-flow__history {

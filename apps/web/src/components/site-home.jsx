@@ -26,6 +26,7 @@ export function SiteHome({ profile, accountControl, moreControl, exerciseId }) {
   const section = sections[activeView];
   const base = import.meta.env.BASE_URL;
   const isLibrary = ["workouts", "plans", "start", "progress"].includes(activeView);
+  const fixedHeader = activeView === "progress" || (activeView === "workouts" && !exerciseId);
   let content;
   if (exerciseId) content = <WorkoutDetail key={`${profile.id}:${exerciseId}`}
     profile={profile} exerciseId={exerciseId} />;
@@ -47,8 +48,7 @@ export function SiteHome({ profile, accountControl, moreControl, exerciseId }) {
       {!running && <div className="profiles__toolbar">{accountControl}</div>}
       <main id="main" className={`profiles__main ${isLibrary ? "profiles__main--library" : ""}`}>
         {!running && <img className="profiles__logo" src={appConfig.logoUrl} alt={appConfig.name} />}
-        <div className={cn("profiles__content", activeView === "workouts" && !exerciseId &&
-          "profiles__content--exercise-library")}>
+        <div className={cn("profiles__content", fixedHeader && "profiles__content--fixed-header")}>
           {content}
         </div>
       </main>
