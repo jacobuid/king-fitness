@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Play } from "lucide-react";
+import { Pencil, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ProfileAvatar } from "@/components/profile-avatar";
 import { WorkoutSelection } from "@/components/workout-selection";
@@ -43,14 +43,21 @@ export function StartWorkout({ profile, onActiveChange }) {
     <WorkoutCompleted session={session} onFinish={() => { session.finish(); setSelected(null); }} />
   </>;
   return (
-    <section className="workout-flow workout-flow--fixed-header">
+    <section className="workout-flow workout-flow--fixed-header workout-flow--start">
       <ProfileAvatar avatar={profile.avatar} className="workout-flow__avatar" />
       <header>
         <h1>Start workout</h1><p>Choose a workout to get started.</p>
       </header>
-      {selected ? <div className="workout-flow__ready-content">
+      {selected ? <div className="workout-flow__ready-content workout-flow__ready-content--start">
         <article className="workout-flow__ready">
-          <h2>{selected.name}</h2>
+          <div className="workout-flow__ready-header">
+            <h2>{selected.name}</h2>
+            <Button variant="secondary" size="sm" className="workout-flow__change"
+              aria-label="Change workout" disabled={session.starting}
+              onClick={() => setSelected(null)}>
+              <Pencil aria-hidden="true" />Change
+            </Button>
+          </div>
           {selected.description && <p>{selected.description}</p>}
           <p className="min-w-0 truncate" title={selected.exercises.map((item) => item.name).join(", ")}>
             {selected.exercises.map((item) => item.name).join(", ") || "No exercises added yet."}
@@ -67,9 +74,6 @@ export function StartWorkout({ profile, onActiveChange }) {
           !selected.exercises.length || library.loading || Boolean(library.error)}
           onClick={() => session.start(selected)}>
           <span>{session.starting ? "Starting…" : "START!"}</span><Play aria-hidden="true" fill="currentColor" />
-        </Button>
-        <Button variant="secondary" disabled={session.starting} onClick={() => setSelected(null)}>
-          Change workout
         </Button>
         {library.error && <div role="alert"><p>{library.error}</p>
           <Button variant="secondary" onClick={library.reload}>Retry exercises</Button>
