@@ -2212,18 +2212,26 @@
   margin-inline: auto;
 }
 
-.workout-list__actions {
+.workout-list__header {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
 }
 
-.workout-list__actions .fitness-button {
-  width: 100%;
+.workout-list__header h1 {
+  font-size: clamp(32px, 6vw, 48px);
+}
+
+.workout-list__header p {
+  grid-column: 1 / -1;
+}
+
+.workout-list__create {
   min-width: 0;
   gap: 6px;
-  padding-inline: 8px;
-  font-size: clamp(11px, 3vw, 14px);
+  padding-inline: 10px;
+  font-size: clamp(10px, 2.5vw, 14px);
 }
 
 @media (min-width: 1024px) {

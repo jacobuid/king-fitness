@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
 import { Pencil, Plus } from "lucide-react";
 import { useApi } from "@/hooks/use-api";
 import { Button } from "@/components/ui/button";
@@ -52,8 +51,14 @@ export function PlansLibrary({ profile }) {
     finally { setDeleting(false); }
   }
   return <section className="workouts-library workout-list" aria-labelledby="plans-heading">
-    <header className="workouts-library__header page-heading"><h1 id="plans-heading">Workouts</h1>
-      <p>Your exercises. Your workout.</p></header>
+    <header className="workouts-library__header workout-list__header page-heading">
+      <h1 id="plans-heading">Workouts</h1>
+      <Button ref={createButton} variant="primary-solid" className="workout-list__create"
+        onClick={() => setEditor({ workout: null })}>
+        <Plus aria-hidden="true" />Create workout
+      </Button>
+      <p>Your exercises. Your workout.</p>
+    </header>
     {loading && <p role="status">Loading workouts…</p>}
     {error && <div role="alert"><p>{error}</p>
       <Button variant="secondary" onClick={() => setRevision((value) => value + 1)}>Retry</Button>
@@ -85,14 +90,6 @@ export function PlansLibrary({ profile }) {
         </SwipeDeleteRow>)}
       </div>
     </>}
-    <div className="workout-list__actions">
-      <Button ref={createButton} variant="primary-solid" onClick={() => setEditor({ workout: null })}>
-        <Plus aria-hidden="true" />Create workout
-      </Button>
-      <Button asChild variant="secondary"><Link to="/page/workouts" state={{ profile }}>
-        Browse exercises
-      </Link></Button>
-    </div>
     {editor && <WorkoutEditor profile={profile} workout={editor.workout}
       onClose={() => setEditor(null)} onSaved={() => {
         setEditor(null);
