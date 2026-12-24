@@ -26,7 +26,7 @@ export function StartWorkout({ profile, onActiveChange }) {
     return () => clearInterval(timer);
   }, [active, library.reload]);
 
-  if (!session.ready) return <section className="workout-flow">
+  if (!session.ready) return <section className="workout-flow workout-flow--fixed-header">
     <h1>Start workout</h1><p role="status">Restoring your workout…</p>
     {session.error && <div role="alert"><p>{session.error}</p>
       <Button variant="secondary" onClick={() => window.location.reload()}>Retry</Button>
@@ -43,12 +43,12 @@ export function StartWorkout({ profile, onActiveChange }) {
     <WorkoutCompleted session={session} onFinish={() => { session.finish(); setSelected(null); }} />
   </>;
   return (
-    <section className="workout-flow">
+    <section className="workout-flow workout-flow--fixed-header">
       <ProfileAvatar avatar={profile.avatar} className="workout-flow__avatar" />
       <header>
         <h1>Start workout</h1><p>Choose a workout to get started.</p>
       </header>
-      {selected ? <>
+      {selected ? <div className="workout-flow__ready-content">
         <article className="workout-flow__ready">
           <h2>{selected.name}</h2>
           {selected.description && <p>{selected.description}</p>}
@@ -74,7 +74,7 @@ export function StartWorkout({ profile, onActiveChange }) {
         {library.error && <div role="alert"><p>{library.error}</p>
           <Button variant="secondary" onClick={library.reload}>Retry exercises</Button>
         </div>}
-      </> : <WorkoutSelection {...workouts} onSelect={setSelected} />}
+      </div> : <WorkoutSelection {...workouts} onSelect={setSelected} />}
       {session.error && <p role="alert" className="text-destructive">{session.error}</p>}
     </section>
   );

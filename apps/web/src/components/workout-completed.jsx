@@ -12,10 +12,12 @@ export function WorkoutCompleted({ session, onFinish }) {
     [Repeat2, "Total reps", run.stats.reps],
   ];
   return (
-    <section className="workout-flow workout-flow--completed" aria-label="Workout completed">
+    <section className="workout-flow workout-flow--completed workout-flow--fixed-header"
+      aria-label="Workout completed">
       <div className="workout-flow__completed-icon"><Check aria-hidden="true" strokeWidth={4} /></div>
       <h1>Workout complete!</h1>
       <h2>{run.session.name}</h2>
+      <div className="workout-flow__ready-content">
       <dl className="workout-flow__metrics">
         {metrics.map(([Icon, label, value]) => <div key={label}>
           <dt><Icon aria-hidden="true" />{label}</dt><dd>{value}</dd>
@@ -29,6 +31,7 @@ export function WorkoutCompleted({ session, onFinish }) {
       <Button variant="primary-solid" disabled={!saved || saving} onClick={onFinish}>
         Finish Workout
       </Button>
+      </div>
     </section>
   );
 }

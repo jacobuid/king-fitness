@@ -63,6 +63,7 @@ export function PlansLibrary({ profile }) {
     {error && <div role="alert"><p>{error}</p>
       <Button variant="secondary" onClick={() => setRevision((value) => value + 1)}>Retry</Button>
     </div>}
+    <div className="workout-list__results" role="region" aria-label="Your workouts" tabIndex={0}>
     {!loading && !error && <>
       {plans.length === 0 && <p className="workouts-library__empty">
         Create your first workout and choose the exercises you want to include.
@@ -90,6 +91,7 @@ export function PlansLibrary({ profile }) {
         </SwipeDeleteRow>)}
       </div>
     </>}
+    </div>
     {editor && <WorkoutEditor profile={profile} workout={editor.workout}
       onClose={() => setEditor(null)} onSaved={() => {
         setEditor(null);
