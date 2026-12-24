@@ -12,6 +12,7 @@ export const buttonVariants = cva(
         outline: "fitness-button fitness-button--secondary",
         ghost: "hover:bg-accent hover:text-accent-foreground",
         secondary: "fitness-button fitness-button--secondary",
+        warning: "fitness-button fitness-button--warning",
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {

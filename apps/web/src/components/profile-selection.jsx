@@ -159,7 +159,7 @@ export function ProfileSelection({ user, accountControl }) {
         <div className="profiles__divider"><span>Manage</span></div>
         <div className="profiles__manage" aria-describedby="profile-management-note">
           <Button
-            variant="secondary"
+            variant={deleteMode ? "secondary" : "warning"}
             size="sm"
             disabled={loading}
             aria-pressed={deleteMode}
@@ -176,14 +176,15 @@ export function ProfileSelection({ user, accountControl }) {
         </p>
       </main>
       {location.state?.changingProfile && (
-        <Link
-          to={location.state.returnTo || "/page/private"}
-          replace
-          state={location.state.returnState || null}
-          className="profiles__back"
-        >
-          <ChevronLeft aria-hidden="true" /> Back
-        </Link>
+        <Button asChild variant="secondary" className="profiles__back">
+          <Link
+            to={location.state.returnTo || "/page/private"}
+            replace
+            state={location.state.returnState || null}
+          >
+            <ChevronLeft aria-hidden="true" /> Back
+          </Link>
+        </Button>
       )}
       {editing && <ProfileEditor
         key={editing.id}

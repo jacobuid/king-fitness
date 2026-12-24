@@ -757,16 +757,6 @@
   font-size: 1.125rem;
 }
 
-.profiles__back:hover {
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-
-.profiles__back:focus-visible {
-  outline: 2px solid white;
-  outline-offset: 4px;
-}
-
 .profiles__back svg {
   width: 28px;
   height: 28px;
@@ -2262,6 +2252,10 @@
 
 .fitness-button--secondary {
   --button-outline: #eeeeee;
+}
+
+.fitness-button--warning {
+  --button-outline: #ff9b28;
 }
 
 .fitness-button--primary-solid {
