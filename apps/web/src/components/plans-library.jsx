@@ -1,17 +1,26 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { CalendarDays, Pencil, Plus } from "lucide-react";
 import { useApi } from "@/hooks/use-api";
 import { Button } from "@/components/ui/button";
 import { WorkoutEditor } from "@/components/form/workout-editor";
+import { SwipeDeleteRow } from "@/components/ui/swipe-delete-row";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { useToast } from "@/components/ui/toast";
 
 export function PlansLibrary({ profile }) {
   const api = useApi();
+  const { notify } = useToast();
+  const createButton = useRef(null);
   const [plans, setPlans] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
   const [editor, setEditor] = useState(null);
+  const [activeDeleteId, setActiveDeleteId] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
   useEffect(() => {
     let active = true;
     setLoading(true);
@@ -22,10 +31,27 @@ export function PlansLibrary({ profile }) {
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [api, profile.id, revision]);
-  return <section className="workouts-library" aria-labelledby="plans-heading">
+
+  async function deleteWorkout() {
+    if (!deleteTarget || deleting) return;
+    setDeleting(true);
+    setDeleteError("");
+    try {
+      await api(`/api/plans/${encodeURIComponent(deleteTarget.id)}`, {
+        method: "DELETE", json: { profileId: profile.id },
+      });
+      setPlans((current) => current.filter((workout) => workout.id !== deleteTarget.id));
+      setDeleteTarget(null);
+      setActiveDeleteId(null);
+      notify({ variant: "success", title: "Workout deleted", message: `${deleteTarget.name} deleted.` });
+      requestAnimationFrame(() => createButton.current?.focus());
+    } catch (failure) { setDeleteError(failure.message); }
+    finally { setDeleting(false); }
+  }
+  return <section className="workouts-library workout-list" aria-labelledby="plans-heading">
     <header className="workouts-library__header"><h1 id="plans-heading">Workouts</h1>
       <p>Your exercises. Your workout.</p></header>
-    <Button variant="primary-solid" onClick={() => setEditor({ workout: null })}>
+    <Button ref={createButton} variant="primary-solid" onClick={() => setEditor({ workout: null })}>
       <Plus aria-hidden="true" />Create workout
     </Button>
     {loading && <p role="status">Loading workouts…</p>}
@@ -37,7 +63,13 @@ export function PlansLibrary({ profile }) {
         Create your first workout and choose the exercises you want to include.
       </p>}
       <div className="workouts-library__grid workouts-library__grid--workouts">
-        {plans.map((plan) => <article className="workout-plan" key={plan.id}>
+        {plans.map((plan) => <SwipeDeleteRow key={plan.id} id={plan.id} name={plan.name}
+          itemType="workout" deleteVerb="Delete" activeId={activeDeleteId}
+          onActivate={setActiveDeleteId} disabled={deleting} onDelete={() => {
+            setDeleteError("");
+            setDeleteTarget(plan);
+          }}>
+        <article className="workout-plan">
           <CalendarDays className="workout-plan__icon" aria-hidden="true" />
           <div className="workout-plan__info">
             <h2>{plan.name}</h2>
@@ -49,7 +81,8 @@ export function PlansLibrary({ profile }) {
             aria-label={`Edit ${plan.name}`} onClick={() => setEditor({ workout: plan })}>
             <Pencil aria-hidden="true" />
           </Button>
-        </article>)}
+        </article>
+        </SwipeDeleteRow>)}
       </div>
       <Button asChild variant="secondary"><Link to="/page/workouts" state={{ profile }}>
         Browse exercises
@@ -60,5 +93,12 @@ export function PlansLibrary({ profile }) {
         setEditor(null);
         setRevision((value) => value + 1);
       }} />}
+    <ConfirmDialog open={Boolean(deleteTarget)} title="Delete workout?"
+      confirmLabel="Delete workout" onConfirm={deleteWorkout} busy={deleting} error={deleteError}
+      onOpenChange={(open) => {
+        if (!open) { setDeleteTarget(null); setActiveDeleteId(null); setDeleteError(""); }
+      }}>
+      Delete {deleteTarget?.name}? Saved results will remain in Progress.
+    </ConfirmDialog>
   </section>;
 }

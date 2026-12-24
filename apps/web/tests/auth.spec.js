@@ -999,6 +999,64 @@ test("sign-in matches mobile and tablet layouts and password visibility is acces
 });
 
 
+test("workouts drag left to confirm deletion and use a single column matching Progress", async ({ page }) => {
+  await mockAuth(page);
+  let workouts = [
+    { id: "hops", name: "Hops", exercises: [] },
+    { id: "baseball", name: "Baseball Conditioning", exercises: [] },
+  ];
+  let attempts = 0;
+  await page.route("https://fitness-api.test/api/plans**", (route) => {
+    if (route.request().method() === "GET") return route.fulfill({ json: workouts });
+    expect(route.request().method()).toBe("DELETE");
+    expect(route.request().postDataJSON()).toEqual({ profileId: "owner:test-user" });
+    expect(new URL(route.request().url()).pathname).toBe("/api/plans/hops");
+    attempts++;
+    if (attempts === 1) return route.fulfill({ status: 500, json: { error: "Please try again." } });
+    workouts = workouts.filter((item) => item.id !== "hops");
+    return route.fulfill({ json: { ok: true } });
+  });
+  await page.setViewportSize({ width: 1180, height: 820 });
+  await page.goto(base + "/page/signin");
+  await page.getByLabel("Email address").fill("test@example.com");
+  await page.getByLabel("Password", { exact: true }).fill("Existing-password1!");
+  await page.getByRole("button", { name: "Log In", exact: true }).click();
+  await page.getByRole("button", { name: "Tester Owner" }).click();
+  await page.getByRole("link", { name: "Workouts", exact: true }).click();
+  const hops = page.getByRole("group", { name: "Hops workout controls", exact: true });
+  const baseball = page.getByRole("group", { name: "Baseball Conditioning workout controls", exact: true });
+  const first = await hops.boundingBox();
+  const second = await baseball.boundingBox();
+  expect(Math.abs(first.x - second.x)).toBeLessThan(1);
+  expect(first.width).toBeLessThanOrEqual(720);
+  expect(second.y).toBeGreaterThanOrEqual(first.y + first.height);
+  await page.mouse.move(first.x + 150, first.y + first.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(first.x + 60, first.y + first.height / 2, { steps: 10 });
+  await page.mouse.up();
+  await hops.getByRole("button", { name: "Delete Hops", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Delete workout?", exact: true });
+  await expect(dialog).toContainText("Saved results will remain in Progress.");
+  await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+  expect(attempts).toBe(0);
+  await hops.focus();
+  await hops.press("Delete");
+  await hops.getByRole("button", { name: "Delete Hops", exact: true }).click();
+  await dialog.getByRole("button", { name: "Delete workout", exact: true }).click();
+  await expect(dialog.getByRole("alert")).toContainText("Please try again.");
+  await expect(page.getByRole("group", {
+    name: "Hops workout controls", exact: true, includeHidden: true,
+  })).toHaveCount(1);
+  await dialog.getByRole("button", { name: "Delete workout", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(hops).toHaveCount(0);
+  await expect(baseball).toBeVisible();
+  await expect(page.getByText("Hops deleted.", { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Progress", exact: true }).click();
+  const progress = await page.getByRole("region", { name: "Workout progress history" }).boundingBox();
+  expect(Math.abs(progress.width - first.width)).toBeLessThan(1);
+});
+
 test("viewport stays fixed while profile and workout lists scroll internally", async ({ page }, testInfo) => {
   await mockAuth(page);
   const members = Array.from({ length: 12 }, (_, index) => ({

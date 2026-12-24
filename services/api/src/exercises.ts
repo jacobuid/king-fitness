@@ -43,7 +43,7 @@ export async function exerciseRequest(
   const path = url.pathname
   if (!/^\/api\/(exercises|plans)(\/|$)/.test(path)) return null
   const mutating = request.method !== 'GET'
-  if (!['GET', 'POST', 'PUT'].includes(request.method)) {
+  if (!['GET', 'POST', 'PUT', 'DELETE'].includes(request.method)) {
     return json({ error: 'Method not allowed' }, 405)
   }
   let body: Record<string, unknown> = {}
@@ -128,6 +128,17 @@ export async function exerciseRequest(
     })))
   }
   const editPlan = path.match(/^\/api\/plans\/([^/]+)$/)
+  if (editPlan && request.method === 'DELETE') {
+    const id = decodeURIComponent(editPlan[1])
+    const results = await db.batch([
+      db.prepare(`DELETE FROM plan_exercises WHERE plan_id IN
+        (SELECT id FROM workout_plans WHERE id = ? AND user_id = ? AND profile_id = ?)`)
+        .bind(id, userId, profileId),
+      db.prepare('DELETE FROM workout_plans WHERE id = ? AND user_id = ? AND profile_id = ?')
+        .bind(id, userId, profileId),
+    ])
+    return results[1].meta.changes ? json({ ok: true }) : json({ error: 'Workout not found' }, 404)
+  }
   if ((path === '/api/plans' && request.method === 'POST' && body.exercises !== undefined) ||
     (editPlan && request.method === 'PUT')) {
     const name = typeof body.name === 'string' ? body.name.trim() : ''
