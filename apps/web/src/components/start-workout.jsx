@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Pencil, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ProfileAvatar } from "@/components/profile-avatar";
 import { WorkoutSelection } from "@/components/workout-selection";
 import { WorkoutActive } from "@/components/workout-active";
 import { WorkoutCompleted } from "@/components/workout-completed";
@@ -39,12 +38,10 @@ export function StartWorkout({ profile, onActiveChange }) {
       action={session.action} abandon={session.abandon} error={session.error || library.error} />;
   }
   if (session.run?.phase === "complete") return <>
-    <ProfileAvatar avatar={profile.avatar} className="workout-flow__avatar" />
     <WorkoutCompleted session={session} onFinish={() => { session.finish(); setSelected(null); }} />
   </>;
   return (
     <section className="workout-flow workout-flow--fixed-header workout-flow--start">
-      <ProfileAvatar avatar={profile.avatar} className="workout-flow__avatar" />
       <header className="page-heading">
         <h1>Start workout</h1><p>Choose a workout to get started.</p>
       </header>
