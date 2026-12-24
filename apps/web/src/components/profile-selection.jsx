@@ -9,6 +9,7 @@ import { ProfileAvatar } from "@/components/profile-avatar";
 import { ProfileEditor } from "@/components/form/profile-editor";
 import { ProfileUnlock } from "@/components/form/profile-unlock";
 import { ProfileWizard } from "@/components/form/profile-wizard";
+import { forgetProfile, rememberProfile } from "@/lib/remembered-profile";
 
 export function ProfileSelection({ user, accountControl }) {
   const api = useApi();
@@ -54,7 +55,12 @@ export function ProfileSelection({ user, accountControl }) {
   function enterProfile(profile) {
     setSelected(profile.id);
     if (profile.hasPin) setUnlocking(profile);
-    else navigate("/page/home", { state: { profile } });
+    else finishSelection(profile);
+  }
+
+  function finishSelection(profile) {
+    rememberProfile(user.id, profile.id);
+    navigate("/page/home", { state: { profile } });
   }
 
   async function saveProfile(changes) {
@@ -76,6 +82,7 @@ export function ProfileSelection({ user, accountControl }) {
     setDeleteError("");
     try {
       await api(`/api/profiles/${encodeURIComponent(deleteTarget.id)}`, { method: "DELETE" });
+      forgetProfile(user.id, deleteTarget.id);
       setMembers((current) => current.filter((member) => member.id !== deleteTarget.id));
       setSelected(owner.id);
       setDeleteTarget(null);
@@ -195,7 +202,7 @@ export function ProfileSelection({ user, accountControl }) {
       {unlocking && <ProfileUnlock
         profile={unlocking}
         onClose={() => setUnlocking(null)}
-        onUnlock={() => navigate("/page/home", { state: { profile: unlocking } })}
+        onUnlock={() => finishSelection(unlocking)}
       />}
       {creating && <ProfileWizard onClose={() => setCreating(false)} onCreate={createProfile} />}
       <ConfirmDialog

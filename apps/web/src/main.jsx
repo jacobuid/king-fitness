@@ -44,6 +44,8 @@ import {
 import { appConfig } from "@/lib/app-config";
 import { ThemeProvider } from "@/components/theme-provider";
 import { ProfileSelection } from "@/components/profile-selection";
+import { RestoreProfile } from "@/components/restore-profile";
+import { forgetProfile, rememberProfile } from "@/lib/remembered-profile";
 import { SiteHome } from "@/components/site-home";
 import { OptionsDrawer } from "@/components/options-drawer";
 import { ToastProvider } from "@/components/ui/toast";
@@ -122,6 +124,7 @@ function Profile() {
     setError("");
     try {
       await signOut();
+      forgetProfile(user.id);
       navigate("/", { replace: true });
     } catch (e) {
       setError(e.message);
@@ -540,6 +543,12 @@ function AuthForm({ mode }) {
 function Private() {
   const { user, isSignedIn, isLoading, error, refresh } = useAuth();
   const location = useLocation();
+  const selectedProfileId = location.state?.profile?.id;
+  useEffect(() => {
+    if (isSignedIn && !isLoading && !error && user?.id && selectedProfileId) {
+      rememberProfile(user.id, selectedProfileId);
+    }
+  }, [isSignedIn, isLoading, error, user?.id, selectedProfileId]);
   if (isLoading)
     return (
       <p role="status" className="m-auto p-6">
@@ -560,7 +569,9 @@ function Private() {
   const path = location.pathname.replace(/\/$/, "");
   const workoutDetail = path.match(/^\/page\/workouts\/([a-z0-9-]+)$/);
   if (path === "/page/home" || path === "/page/workouts" || workoutDetail) {
-    if (!location.state?.profile) return <Navigate to={paths.private} replace />;
+    if (!location.state?.profile) return <RestoreProfile key={user.id} user={user}
+      destination={location.pathname + location.search + location.hash}
+      fallback={<Navigate to={paths.private} replace />} />;
     return <SiteHome
       profile={location.state.profile}
       exerciseId={workoutDetail?.[1]}
@@ -568,7 +579,9 @@ function Private() {
       moreControl={<OptionsDrawer />}
     />;
   }
-  return <ProfileSelection key={user.id} user={user} accountControl={<Profile />} />;
+  const selection = <ProfileSelection key={user.id} user={user} accountControl={<Profile />} />;
+  return location.state?.changingProfile ? selection
+    : <RestoreProfile key={user.id} user={user} fallback={selection} />;
 }
 
 createRoot(document.getElementById("root")).render(
