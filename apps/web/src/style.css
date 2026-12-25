@@ -1757,7 +1757,7 @@
 .workout-active__progress {
   display: grid;
   gap: 6px;
-  font-size: 14px;
+  font-size: 18px;
 }
 
 .workout-active__progress-label {
@@ -2039,7 +2039,7 @@
   align-items: center;
   gap: 6px;
   color: var(--muted-foreground);
-  font-size: 14px;
+  font-size: 18px;
 }
 
 .workout-active__next svg {
