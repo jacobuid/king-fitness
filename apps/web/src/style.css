@@ -1802,20 +1802,20 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  background: var(--primary);
+  background: #444;
   animation: workout-current-set-pulse 2s ease-in-out infinite;
   pointer-events: none;
 }
 
 @keyframes workout-current-set-pulse {
-  0%, 100% { opacity: 0.35; }
-  50% { opacity: 0.9; }
+  0%, 100% { background-color: #333; }
+  50% { background-color: #777; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .workout-active__progress-current {
     animation: none;
-    opacity: 0.65;
+    background: #555;
   }
 }
 
