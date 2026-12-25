@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useState } from "react";
 import { EllipsisVertical, Hexagon, Info, Pause, Play, RotateCcw, Timer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -21,16 +21,14 @@ const workoutCommands = {
   },
   end: {
     title: "End workout?", label: "End Workout",
-    message: "This workout will not be saved to Progress. Cancel to resume where you left off.",
+    message: "This workout will not be saved to Progress. Cancel to return to the paused workout.",
   },
 };
 
 export function WorkoutActive({ run, now, exercise, restIllustration, action, abandon, error }) {
   const [command, setCommand] = useState(null);
   const [busy, setBusy] = useState(false);
-  const [wasPaused, setWasPaused] = useState(false);
   const [instructionsOpen, setInstructionsOpen] = useState(false);
-  const resumeAfterInstructions = useRef(false);
   const config = run.session.exercises[run.index];
   const resting = run.phase === "rest";
   const illustration = resting ? restIllustration : exercise;
@@ -49,24 +47,16 @@ export function WorkoutActive({ run, now, exercise, restIllustration, action, ab
   const confirmation = command ? workoutCommands[command] : null;
 
   function chooseCommand(nextCommand) {
-    setWasPaused(paused);
     action("pause");
     setCommand(nextCommand);
   }
 
   function cancelCommand() {
-    if (!wasPaused) action("resume");
     setCommand(null);
   }
 
   function changeInstructions(open) {
-    if (open) {
-      resumeAfterInstructions.current = config.workSeconds != null && !paused;
-      if (resumeAfterInstructions.current) action("pause");
-    } else if (resumeAfterInstructions.current) {
-      resumeAfterInstructions.current = false;
-      action("resume");
-    }
+    if (open && !paused) action("pause");
     setInstructionsOpen(open);
   }
 
@@ -78,7 +68,7 @@ export function WorkoutActive({ run, now, exercise, restIllustration, action, ab
       </div>}
       <header className="workout-active__header page-heading">
         <h1>Workout in progress</h1>
-        <DropdownMenu>
+        <DropdownMenu onOpenChange={(open) => { if (open && !paused) action("pause"); }}>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="icon" className="workout-active__menu-trigger"
               aria-label="Workout options" disabled={busy}>
@@ -215,7 +205,10 @@ export function WorkoutActive({ run, now, exercise, restIllustration, action, ab
           try {
             if (command === "end") {
               if (!await abandon()) return;
-            } else action(command);
+            } else {
+              action(command);
+              action("pause");
+            }
             setCommand(null);
           } finally { setBusy(false); }
         }}>
