@@ -1828,20 +1828,31 @@
 }
 
 .workout-active__media::after {
-  inset: 2px;
-  background: var(--primary);
+  inset: 4px;
+  background: #000;
 }
 
 .workout-active__media-content {
   position: absolute;
-  inset: 4px;
+  inset: 7px;
   z-index: 1;
   display: grid;
   place-items: center;
   overflow: hidden;
   container-type: size;
+  padding: 6px;
+  background: var(--primary);
+  clip-path: var(--workout-media-shape);
+}
+
+.workout-active__media-content::before {
+  position: absolute;
+  inset: 6px;
+  z-index: -1;
   background: radial-gradient(ellipse at bottom, #252529, #080808 80%);
   clip-path: var(--workout-media-shape);
+  content: "";
+  pointer-events: none;
 }
 
 .workout-active .workout-active__illustration {
