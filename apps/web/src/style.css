@@ -2287,8 +2287,9 @@
 }
 
 .workout-flow__ready-content--start {
-  gap: clamp(32px, 5dvh, 56px);
-  padding: 8px 10px 28px;
+  align-content: space-evenly;
+  gap: clamp(40px, 6dvh, 72px);
+  padding: 24px 10px 40px;
 }
 
 .workout-flow--start .workout-flow__start {
