@@ -124,7 +124,7 @@ test("timed sets without rest auto-start, while reps-only sets wait for their ch
   assert.deepEqual(manual.stats, { exercises: 1, sets: 1, reps: 15 });
 });
 
-test("the final timed set starts rest, prepares the next exercise, and finishes without checkoffs", () => {
+test("timed exercises advance automatically but the workout's final rest waits for completion", () => {
   let state = createWithPreparation({ ...session, exercises: [
     { id: "first", sets: 1, reps: 4, workSeconds: 2, restSeconds: 3 },
     { id: "second", sets: 1, reps: null, workSeconds: 1, restSeconds: 99 },
@@ -138,8 +138,17 @@ test("the final timed set starts rest, prepares the next exercise, and finishes 
   assert.equal(state.phase, "preparing");
   assert.equal(state.deadline, 15000);
   state = advanceWorkout(state, 16000);
+  assert.equal(state.phase, "rest");
+  assert.equal(state.deadline, 115000);
+  assert.deepEqual(state.stats, { exercises: 2, sets: 2, reps: 4 });
+  state = advanceWorkout(state, 115000);
+  assert.equal(state.phase, "rest");
+  assert.equal(state.deadline, null);
+  assert.equal(remainingSeconds(state, 115000), 0);
+  assert.equal(advanceWorkout(state, 999999), state);
+  state = workoutReducer(state, { type: "complete", now: 116000 });
   assert.equal(state.phase, "complete");
-  assert.equal(state.endedAt, 16000);
+  assert.equal(state.endedAt, 116000);
   assert.deepEqual(state.stats, { exercises: 2, sets: 2, reps: 4 });
 });
 
@@ -147,6 +156,7 @@ test("estimates account for rest between sets and exercises without inventing re
   assert.deepEqual(workoutEstimate(session.exercises), { seconds: 13, selfPaced: true });
   assert.equal(estimateLabel(session.exercises), "At least 00:13");
   assert.equal(estimateLabel([{ sets: 1, workSeconds: null, restSeconds: 0 }]), "Self-paced");
+  assert.equal(workoutEstimate([{ sets: 1, workSeconds: 10, restSeconds: 5 }]).seconds, 20);
   assert.throws(() => createWorkoutRun({ ...session, exercises: [] }, 0));
 });
 
@@ -196,6 +206,8 @@ test("Complete ends a timed set early, advances normally, and does not skip a ju
   assert.equal(workoutReducer(state, { type: "complete", now: 6000 }), state);
   state = advanceWorkout(state, 15000);
   state = workoutReducer(state, { type: "complete", now: 20000 });
+  assert.equal(state.phase, "rest");
+  state = workoutReducer(state, { type: "continue", now: 20000 });
   assert.equal(state.phase, "complete");
   assert.deepEqual(state.stats, { exercises: 1, sets: 2, reps: 0 });
   assert.equal(elapsedSeconds(state, 999999), 20);

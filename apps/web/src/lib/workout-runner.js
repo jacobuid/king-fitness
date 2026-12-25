@@ -11,12 +11,12 @@ export function formatDuration(seconds) {
 export function workoutEstimate(exercises) {
   let seconds = 0;
   let selfPaced = false;
-  exercises.forEach((exercise, index) => {
+  exercises.forEach((exercise) => {
     const sets = exercise.sets ?? 1;
     if (exercise.workSeconds == null) selfPaced = true;
     else seconds += 5;
     seconds += sets * (exercise.workSeconds ?? 0);
-    seconds += (sets - 1 + (index < exercises.length - 1 ? 1 : 0)) * (exercise.restSeconds ?? 0);
+    seconds += sets * (exercise.restSeconds ?? 0);
   });
   return { seconds, selfPaced };
 }
@@ -96,12 +96,13 @@ function afterSet(state, at) {
 
 function afterExercise(state, at) {
   const next = { ...state, stats: { ...state.stats, exercises: state.stats.exercises + 1 } };
-  if (state.index === state.session.exercises.length - 1) {
-    return { ...next, phase: "complete", deadline: null, endedAt: at };
-  }
+  const lastExercise = state.index === state.session.exercises.length - 1;
   const rest = state.session.exercises[state.index].restSeconds;
   if (rest > 0) return { ...next, phase: "rest", deadline: at + rest * 1000,
-    pending: { index: state.index + 1, set: 1 } };
+    pending: lastExercise ? null : { index: state.index + 1, set: 1 } };
+  if (lastExercise) {
+    return { ...next, phase: "complete", deadline: null, endedAt: at };
+  }
   return beginExercise(next, state.index + 1, at);
 }
 
@@ -120,7 +121,7 @@ export function advanceWorkout(state, now) {
     }
     else if (next.phase === "rest") {
       const target = nextWorkoutTarget(next);
-      if (!target) return { ...next, phase: "exercise-done", deadline: null, pending: null };
+      if (!target) return { ...next, deadline: null, remainingMs: 0, pending: null };
       next = target.index !== next.index ? beginExercise(next, target.index, at)
         : beginWork(next, target.index, target.set, at);
     } else {
@@ -150,7 +151,8 @@ export function workoutReducer(state, action) {
     const current = advanceWorkout(state, action.now);
     if (current.pausedAt !== null) return current;
     return { ...current, pausedAt: action.now,
-      remainingMs: current.deadline === null ? null : Math.max(0, current.deadline - action.now),
+      remainingMs: current.deadline === null ? current.remainingMs
+        : Math.max(0, current.deadline - action.now),
       deadline: null };
   }
   if (action.type === "resume") {
@@ -159,13 +161,15 @@ export function workoutReducer(state, action) {
       deadline: state.remainingMs === null ? null : action.now + state.remainingMs };
   }
   if (state.pausedAt !== null) return state;
-  if (action.type === "continue") {
+  if (action.type === "continue" || (action.type === "complete" && state.phase === "rest" &&
+    !nextWorkoutTarget(state))) {
     if (state.phase !== "rest") return state;
     const current = advanceWorkout(state, action.now);
     if (current.phase !== "rest" || current.index !== state.index ||
       current.stats.sets !== state.stats.sets) return current;
     const target = nextWorkoutTarget(current);
-    if (!target) return current;
+    if (!target) return { ...current, phase: "complete", deadline: null,
+      remainingMs: null, pending: null, endedAt: action.now };
     return prepareWork(current, target.index, target.set, action.now);
   }
   if (action.type === "complete") {

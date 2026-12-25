@@ -1798,12 +1798,6 @@
   clip-path: inset(0 var(--progress-unfilled) 0 0);
 }
 
-.workout-active__progress-fill--final {
-  background-image: linear-gradient(to right,
-    transparent var(--progress-final-start), var(--primary) var(--progress-final-start)),
-    var(--progress-pattern);
-}
-
 .workout-active__progress-divider {
   position: absolute;
   top: 0;

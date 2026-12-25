@@ -30,17 +30,27 @@ test("paused rest freezes its fill and restarting the set clears that set's work
   assert.equal(getWorkoutProgress(state, 51000).percentage, 0);
 });
 
-test("the last set has no trailing rest portion and completion reaches one hundred percent", () => {
+test("final rest fills maroon to one hundred percent and stays there until confirmed", () => {
   let state = createWorkoutRun({ id: "last", exercises: [
     { id: "plank", sets: 2, workSeconds: 10, restSeconds: 10 },
   ] }, 0, 0);
   state = advanceWorkout(state, 25000);
   const progress = getWorkoutProgress(state, 25000);
-  assert.equal(progress.percentage, 75);
+  assert.equal(progress.percentage, 62);
   assert.equal(progress.segments[0].lastExercise, true);
   assert.deepEqual(progress.boundaries, []);
   state = advanceWorkout(state, 30000);
-  assert.equal(getWorkoutProgress(state, 30000).percentage, 100);
+  assert.equal(getWorkoutProgress(state, 30000).percentage, 75);
+  state = advanceWorkout(state, 40000);
+  assert.equal(state.phase, "rest");
+  assert.equal(getWorkoutProgress(state, 40000).percentage, 100);
+  state = workoutReducer(state, { type: "pause", now: 41000 });
+  assert.equal(getWorkoutProgress(state, 999999).percentage, 100);
+  state = workoutReducer(state, { type: "resume", now: 42000 });
+  state = advanceWorkout(state, 42000);
+  assert.equal(getWorkoutProgress(state, 42000).percentage, 100);
+  state = workoutReducer(state, { type: "complete", now: 43000 });
+  assert.equal(state.phase, "complete");
 });
 
 test("untimed work waits for checkoff and Continue finishes the skipped rest portion", () => {

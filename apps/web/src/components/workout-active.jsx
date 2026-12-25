@@ -41,6 +41,7 @@ export function WorkoutActive({ run, now, exercise, restIllustration, action, ab
   const totalSets = run.session.exercises.reduce((sum, item) => sum + (item.sets ?? 1), 0);
   const progress = getWorkoutProgress(run, now);
   const restTarget = resting ? nextWorkoutTarget(run) : null;
+  const finalRest = resting && !restTarget;
   const next = restTarget ? run.session.exercises[restTarget.index] : null;
   const fullDuration = preparing ? 5 : resting ? config.restSeconds : config.workSeconds;
   const fraction = timed && fullDuration ? Math.max(0, 1 - remaining / fullDuration) : 0;
@@ -108,11 +109,9 @@ export function WorkoutActive({ run, now, exercise, restIllustration, action, ab
                 width: `${segment.width}%`,
                 "--progress-set-width": `${100 / segment.sets}%`,
                 "--progress-work-width": `${segment.workShare * 100 / segment.sets}%`,
-                "--progress-final-start": `${(segment.sets - 1) / segment.sets * 100}%`,
                 "--progress-unfilled": `${(1 - segment.fill) * 100}%`,
               }}>
-              <span className={`workout-active__progress-fill${segment.lastExercise
-                ? " workout-active__progress-fill--final" : ""}`} />
+              <span className="workout-active__progress-fill" />
             </span>
           ))}
           {progress.boundaries.map((boundary) => (
@@ -130,7 +129,8 @@ export function WorkoutActive({ run, now, exercise, restIllustration, action, ab
         {!resting && !done && config.restSeconds > 0 && <p className="workout-active__next">
           <Timer aria-hidden="true" />
           <span>Next: {run.set === (config.sets ?? 1) && run.index === run.session.exercises.length - 1
-            ? "Workout complete" : `Rest · ${formatDuration(config.restSeconds)}`}</span>
+            ? `Final rest · ${formatDuration(config.restSeconds)}`
+            : `Rest · ${formatDuration(config.restSeconds)}`}</span>
         </p>}
       </div>
       <div className="workout-active__media">
@@ -156,7 +156,8 @@ export function WorkoutActive({ run, now, exercise, restIllustration, action, ab
               {formatDuration(remaining)}
             </span>
             <span>{paused ? "Paused" : preparing ? "Get ready" :
-              done ? "Set complete" : resting ? "Resting" : "Working"}</span>
+              done ? "Set complete" : finalRest && remaining === 0 ? "Rest complete"
+                : resting ? "Resting" : "Working"}</span>
           </div>
         </div> : config.reps == null && <div className="workout-active__target">
           Follow the instructions, then mark completed.
@@ -177,7 +178,7 @@ export function WorkoutActive({ run, now, exercise, restIllustration, action, ab
             config.reps == null && config.sets == null && config.workSeconds == null ? "Completed" : "Complete"}
         </Button> : null}
         {resting && <Button variant="primary-solid" disabled={paused}
-          onClick={() => action("continue")}>Continue</Button>}
+          onClick={() => action("continue")}>{finalRest ? "Complete" : "Continue"}</Button>}
       </div>
       {error && <p role="alert" className="workout-active__error text-destructive">{error}</p>}
       <Dialog open={instructionsOpen} onOpenChange={setInstructionsOpen}>
