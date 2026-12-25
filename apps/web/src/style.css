@@ -1800,14 +1800,13 @@
 
 .workout-active__progress-current {
   position: absolute;
-  top: 0;
-  bottom: 0;
+  inset: 0;
   background: #444;
-  animation: workout-current-set-pulse 2s ease-in-out infinite;
+  animation: workout-current-exercise-pulse 2s ease-in-out infinite;
   pointer-events: none;
 }
 
-@keyframes workout-current-set-pulse {
+@keyframes workout-current-exercise-pulse {
   0%, 100% { background-color: #333; }
   50% { background-color: #777; }
 }
