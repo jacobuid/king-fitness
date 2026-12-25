@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { ChevronLeft, Pause, Play, Timer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { ExerciseIllustration } from "@/components/exercise-illustration";
 import { formatDuration, nextWorkoutTarget, remainingSeconds } from "@/lib/workout-runner";
 
@@ -9,6 +10,7 @@ export function WorkoutActive({ run, now, exercise, restIllustration, action, ab
   const [leaving, setLeaving] = useState(false);
   const [busy, setBusy] = useState(false);
   const [wasPaused, setWasPaused] = useState(false);
+  const [instructionsOpen, setInstructionsOpen] = useState(false);
   const config = run.session.exercises[run.index];
   const resting = run.phase === "rest";
   const illustration = resting ? restIllustration : exercise;
@@ -62,40 +64,44 @@ export function WorkoutActive({ run, now, exercise, restIllustration, action, ab
           ))}
         </div>
       </div>
-      <div className="flex items-center justify-between gap-3">
+      <div className="workout-active__exercise-heading">
         <h2>{resting ? "Rest" : config.name}</h2>
         <span className="shrink-0 text-sm font-semibold">
           Set {restTarget?.index === run.index ? restTarget.set : run.set} of {config.sets ?? 1}
         </span>
       </div>
-      {illustration && <ExerciseIllustration key={resting ? "rest" : config.id}
-        exercise={illustration} animate={!resting} playing={!preparing && !paused && !done}
-        className="workout-active__illustration" />}
-      {!illustration && <p className="text-muted-foreground">Illustration unavailable.</p>}
+      <div className="workout-active__media">
+        <div className="workout-active__media-content">
+          {illustration ? <ExerciseIllustration key={resting ? "rest" : config.id}
+            exercise={illustration} animate={!resting} playing={!preparing && !paused && !done}
+            className="workout-active__illustration" />
+            : <p className="text-muted-foreground">Illustration unavailable.</p>}
+        </div>
+      </div>
       {!resting && exercise && <div className="workout-active__instructions">
         <p>{exercise.instructions?.[0]}</p>
-        <details>
-          <summary>Instructions &amp; proper form</summary>
-          <ol>{exercise.instructions?.map((instruction) => <li key={instruction}>{instruction}</li>)}</ol>
-          <ul>{exercise.formTips?.map((tip) => <li key={tip}>{tip}</li>)}</ul>
-        </details>
+        <Button variant="ghost" size="sm" className="workout-active__instructions-button"
+          onClick={() => setInstructionsOpen(true)}>Instructions &amp; proper form</Button>
       </div>}
-      {timed ? <div className="workout-active__clock"
-        style={{ "--timer-progress": `${fraction * 360}deg` }}>
-        <div>
-          <span className="workout-active__time" role="timer" aria-label={resting ? "Rest remaining" : "Work remaining"}>
-            {formatDuration(remaining)}
-          </span>
-          <span>{paused ? "Paused" : preparing ? "Get ready" :
-            done ? "Set complete" : resting ? "Resting" : "Working"}</span>
-        </div>
-      </div> : config.reps == null && <div className="workout-active__target">
-        Follow the instructions, then mark completed.
-      </div>}
-      {config.reps != null && !resting && <div className="workout-active__reps">
-        <span className="workout-active__reps-value">{config.reps}</span>{" "}
-        <span className="workout-active__reps-label">Reps</span>
-      </div>}
+      <div className="workout-active__metrics">
+        {timed ? <div className="workout-active__clock"
+          style={{ "--timer-progress": `${fraction * 360}deg` }}>
+          <div>
+            <span className="workout-active__time" role="timer"
+              aria-label={resting ? "Rest remaining" : "Work remaining"}>
+              {formatDuration(remaining)}
+            </span>
+            <span>{paused ? "Paused" : preparing ? "Get ready" :
+              done ? "Set complete" : resting ? "Resting" : "Working"}</span>
+          </div>
+        </div> : config.reps == null && <div className="workout-active__target">
+          Follow the instructions, then mark completed.
+        </div>}
+        {config.reps != null && !resting && <div className="workout-active__reps">
+          <span className="workout-active__reps-value">{config.reps}</span>{" "}
+          <span className="workout-active__reps-label">Reps</span>
+        </div>}
+      </div>
       <div className="workout-active__actions">
         <Button variant="secondary" onClick={() => action(paused ? "resume" : "pause")}>
           {paused ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />}
@@ -118,7 +124,17 @@ export function WorkoutActive({ run, now, exercise, restIllustration, action, ab
         <span>Next: {run.set === (config.sets ?? 1) && run.index === run.session.exercises.length - 1
           ? "Workout complete" : `Rest · ${formatDuration(config.restSeconds)}`}</span>
       </div>}
-      {error && <p role="alert" className="text-destructive">{error}</p>}
+      {error && <p role="alert" className="workout-active__error text-destructive">{error}</p>}
+      <Dialog open={instructionsOpen} onOpenChange={setInstructionsOpen}>
+        <DialogContent>
+          <DialogTitle>{config.name}</DialogTitle>
+          <DialogDescription>Instructions &amp; proper form</DialogDescription>
+          <div className="workout-active__form-guide">
+            <ol>{exercise?.instructions?.map((instruction) => <li key={instruction}>{instruction}</li>)}</ol>
+            <ul>{exercise?.formTips?.map((tip) => <li key={tip}>{tip}</li>)}</ul>
+          </div>
+        </DialogContent>
+      </Dialog>
       <ConfirmDialog open={leaving} onOpenChange={(open) => { if (!open) cancelLeave(); }}
         title="Leave this workout?" confirmLabel="Leave workout" busy={busy} busyLabel="Leaving…"
         onConfirm={async () => {

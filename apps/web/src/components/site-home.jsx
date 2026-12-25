@@ -26,8 +26,8 @@ export function SiteHome({ profile, accountControl, moreControl, exerciseId }) {
   const section = sections[activeView];
   const base = import.meta.env.BASE_URL;
   const isLibrary = ["workouts", "plans", "start", "progress"].includes(activeView);
-  const fixedHeader = !running && (["progress", "plans", "start"].includes(activeView) ||
-    (activeView === "workouts" && !exerciseId));
+  const fixedHeader = ["progress", "plans", "start"].includes(activeView) ||
+    (activeView === "workouts" && !exerciseId);
   let content;
   if (exerciseId) content = <WorkoutDetail key={`${profile.id}:${exerciseId}`}
     profile={profile} exerciseId={exerciseId} />;
