@@ -5,12 +5,13 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ExerciseIllustration } from "@/components/exercise-illustration";
 import { formatDuration, nextWorkoutTarget, remainingSeconds } from "@/lib/workout-runner";
 
-export function WorkoutActive({ run, now, exercise, action, abandon, error }) {
+export function WorkoutActive({ run, now, exercise, restIllustration, action, abandon, error }) {
   const [leaving, setLeaving] = useState(false);
   const [busy, setBusy] = useState(false);
   const [wasPaused, setWasPaused] = useState(false);
   const config = run.session.exercises[run.index];
   const resting = run.phase === "rest";
+  const illustration = resting ? restIllustration : exercise;
   const preparing = run.phase === "preparing";
   const timed = resting || config.workSeconds != null;
   const paused = run.pausedAt !== null;
@@ -55,10 +56,10 @@ export function WorkoutActive({ run, now, exercise, action, abandon, error }) {
           Set {restTarget?.index === run.index ? restTarget.set : run.set} of {config.sets ?? 1}
         </span>
       </div>
-      {exercise && <ExerciseIllustration key={config.id} exercise={exercise}
-        animate playing={!preparing && !resting && !paused && !done}
+      {illustration && <ExerciseIllustration key={resting ? "rest" : config.id}
+        exercise={illustration} animate={!resting} playing={!preparing && !paused && !done}
         className="workout-active__illustration" />}
-      {!exercise && <p className="text-muted-foreground">Illustration unavailable.</p>}
+      {!illustration && <p className="text-muted-foreground">Illustration unavailable.</p>}
       {!resting && exercise && <div className="workout-active__instructions">
         <p>{exercise.instructions?.[0]}</p>
         <details>

@@ -8,6 +8,7 @@ import { useWorkouts } from "@/hooks/use-workouts";
 import { useWorkoutSession } from "@/hooks/use-workout-session";
 import { useExerciseLibrary } from "@/hooks/use-exercise-library";
 import { useScreenWakeLock } from "@/hooks/use-screen-wake-lock";
+import { useRestIllustration } from "@/hooks/use-rest-illustration";
 import { estimateLabel } from "@/lib/workout-runner";
 
 export function StartWorkout({ profile, onActiveChange }) {
@@ -16,6 +17,7 @@ export function StartWorkout({ profile, onActiveChange }) {
   const session = useWorkoutSession(profile);
   const [selected, setSelected] = useState(null);
   const active = Boolean(session.run && session.run.phase !== "complete");
+  const restIllustration = useRestIllustration(profile, active && session.ready);
   useScreenWakeLock(active && session.ready);
   useEffect(() => {
     onActiveChange(active);
@@ -35,7 +37,7 @@ export function StartWorkout({ profile, onActiveChange }) {
   </section>;
   if (active) {
     const config = session.run.session.exercises[session.run.index];
-    return <WorkoutActive run={session.run} now={session.now}
+    return <WorkoutActive run={session.run} now={session.now} restIllustration={restIllustration}
       exercise={library.exercises.find((exercise) => exercise.id === config.id)}
       action={session.action} abandon={session.abandon} error={session.error || library.error} />;
   }

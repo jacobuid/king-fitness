@@ -65,6 +65,18 @@ export async function exerciseRequest(
       .bind(profileId, userId).first()
     if (!owned) return json({ error: 'Profile not found' }, 404)
   }
+  if (path === '/api/exercises/rest' && request.method === 'GET') {
+    const avatar = url.searchParams.get('avatar') || 'man'
+    if (!avatars.includes(avatar)) return json({ error: 'Invalid profile image' }, 400)
+    const art = await db.prepare(`SELECT object_key, width, height
+      FROM rest_illustrations WHERE avatar = ?`).bind(avatar)
+      .first<{ object_key: string; width: number; height: number }>()
+    if (!art) return json({ error: 'Rest illustration not found' }, 404)
+    return json({ id: 'rest', name: 'Rest', images: [], sprite: {
+      src: await signImage(art.object_key), frameCount: 1,
+      frameWidth: art.width, frameHeight: art.height, duration: 1000, loop: false,
+    } })
+  }
   if (path === '/api/exercises' && request.method === 'GET') {
     const avatar = url.searchParams.get('avatar') || 'man'
     if (!avatars.includes(avatar)) return json({ error: 'Invalid profile image' }, 400)
