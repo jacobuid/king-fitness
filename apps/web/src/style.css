@@ -1962,14 +1962,16 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
+  padding-bottom: max(24px, 3dvh);
 }
 
 .workout-active__actions .fitness-button {
   width: 100%;
   min-width: 0;
   padding-inline: 10px;
-  height: 52px;
-  min-height: 52px;
+  height: 72px;
+  min-height: 72px;
+  font-size: 16px;
 }
 
 .workout-active__next {
