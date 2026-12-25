@@ -1904,7 +1904,7 @@
 
 .workout-active__media-content {
   position: absolute;
-  inset: 7px;
+  inset: 11px;
   z-index: 1;
   display: grid;
   place-items: center;
