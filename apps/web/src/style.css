@@ -1868,6 +1868,7 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 6px 12px;
+  margin-top: 12px;
 }
 
 .workout-active__exercise-heading h2 {
