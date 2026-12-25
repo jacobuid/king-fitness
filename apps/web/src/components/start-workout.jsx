@@ -7,6 +7,7 @@ import { WorkoutCompleted } from "@/components/workout-completed";
 import { useWorkouts } from "@/hooks/use-workouts";
 import { useWorkoutSession } from "@/hooks/use-workout-session";
 import { useExerciseLibrary } from "@/hooks/use-exercise-library";
+import { useScreenWakeLock } from "@/hooks/use-screen-wake-lock";
 import { estimateLabel } from "@/lib/workout-runner";
 
 export function StartWorkout({ profile, onActiveChange }) {
@@ -15,6 +16,7 @@ export function StartWorkout({ profile, onActiveChange }) {
   const session = useWorkoutSession(profile);
   const [selected, setSelected] = useState(null);
   const active = Boolean(session.run && session.run.phase !== "complete");
+  useScreenWakeLock(active && session.ready);
   useEffect(() => {
     onActiveChange(active);
     return () => onActiveChange(false);
