@@ -1882,6 +1882,7 @@
     0 calc(100% - 14px), 0 14px);
   position: relative;
   isolation: isolate;
+  container-type: size;
   flex: 1 1 0;
   min-height: 0;
   filter: drop-shadow(0 0 5px #ff000030);
@@ -2044,7 +2045,7 @@
   flex-wrap: wrap;
   align-items: center;
   max-width: calc(100% - 144px);
-  gap: 12px;
+  gap: 8px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -2056,7 +2057,8 @@
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  width: clamp(84px, 13dvh, 132px);
+  width: clamp(147px, 22.75dvh, 231px);
+  max-width: 100%;
   aspect-ratio: 1;
   padding: 4px;
   border-radius: 50%;
@@ -2073,18 +2075,18 @@
   border-radius: 50%;
   background: var(--background);
   text-transform: uppercase;
-  font-size: 12px;
+  font-size: 21px;
   line-height: 1.15;
 }
 
 .workout-active__time {
   font-family: var(--font-display);
-  font-size: clamp(28px, 4dvh, 40px);
+  font-size: clamp(49px, 7dvh, 70px);
   font-variant-numeric: tabular-nums;
 }
 
 .workout-active__clock .workout-active__time--long {
-  font-size: clamp(18px, 2.6dvh, 26px);
+  font-size: clamp(32px, 4.55dvh, 46px);
 }
 
 .workout-active__target {
@@ -2104,14 +2106,26 @@
 
 .workout-active__reps-value {
   font-family: var(--font-display);
-  font-size: clamp(52px, 8.4dvh, 86px);
+  font-size: clamp(91px, 14.7dvh, 150px);
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
 
 .workout-active__reps-label {
-  font-size: 18px;
+  font-size: 32px;
   text-transform: uppercase;
+}
+
+.workout-active__metrics[data-combined="true"] .workout-active__clock {
+  width: min(clamp(147px, 22.75dvh, 231px), calc((100cqh - 72px) * 0.52));
+}
+
+.workout-active__metrics[data-combined="true"] .workout-active__reps-value {
+  font-size: min(clamp(91px, 14.7dvh, 150px), calc((100cqh - 72px) * 0.3));
+}
+
+.workout-active__metrics[data-combined="true"] .workout-active__reps-label {
+  font-size: min(32px, calc((100cqh - 72px) * 0.1));
 }
 
 .workout-active__actions {
@@ -2166,8 +2180,15 @@
   .workout-active__exercise-heading h2 { font-size: 22px; }
   .workout-active__progress-track { height: 20px; }
   .workout-active__clock { width: 72px; }
+  .workout-active__clock > div { font-size: 12px; }
   .workout-active__time { font-size: 26px; }
+  .workout-active__clock .workout-active__time--long { font-size: 18px; }
   .workout-active__reps-value { font-size: 48px; }
+  .workout-active__reps-label { font-size: 18px; }
+  .workout-active__metrics[data-combined="true"] { flex-wrap: nowrap; }
+  .workout-active__metrics[data-combined="true"] .workout-active__clock { width: 72px; }
+  .workout-active__metrics[data-combined="true"] .workout-active__reps-value { font-size: 48px; }
+  .workout-active__metrics[data-combined="true"] .workout-active__reps-label { font-size: 18px; }
 }
 
 @media (min-width: 560px) and (max-height: 500px) {

@@ -153,7 +153,7 @@ export function WorkoutActive({ run, now, exercise, restIllustration, action, ab
             <p className="workout-active__pause-note">Click resume to continue below</p>
           </div>}
         </div>
-        <div className="workout-active__metrics">
+        <div className="workout-active__metrics" data-combined={timed && config.reps != null && !resting}>
           {timed ? <div className="workout-active__clock"
             style={{ "--timer-progress": `${fraction * 360}deg` }}>
             <div>
