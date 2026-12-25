@@ -62,6 +62,24 @@ export function createWorkoutRun(session, now, preparationSeconds = 5) {
     pausedAt: null, pausedMs: 0, stats: { exercises: 0, sets: 0, reps: 0 } }, 0, now);
 }
 
+function restartSet(state, now) {
+  const earlier = state.session.exercises.slice(0, state.index);
+  const exercise = state.session.exercises[state.index];
+  const next = { ...state, pausedAt: null, endedAt: null,
+    pausedMs: state.pausedMs + (state.pausedAt === null ? 0 : now - state.pausedAt),
+    stats: {
+      exercises: state.index,
+      sets: earlier.reduce((sum, item) => sum + (item.sets ?? 1), 0) + state.set - 1,
+      reps: earlier.reduce((sum, item) => sum + (item.sets ?? 1) * (item.reps ?? 0), 0)
+        + (state.set - 1) * (exercise.reps ?? 0),
+    },
+  };
+  const preparation = state.preparationSeconds ?? 5;
+  return exercise.workSeconds != null && preparation > 0
+    ? prepareWork(next, state.index, state.set, now, preparation)
+    : beginWork(next, state.index, state.set, now);
+}
+
 function afterSet(state, at) {
   const exercise = state.session.exercises[state.index];
   const next = { ...state, stats: { ...state.stats,
@@ -117,6 +135,10 @@ export function workoutReducer(state, action) {
   if (action.type === "start") return createWorkoutRun(action.session, action.now);
   if (action.type === "clear") return null;
   if (!state || state.phase === "complete") return state;
+  if (action.type === "restart-workout") {
+    return createWorkoutRun(state.session, action.now, state.preparationSeconds ?? 5);
+  }
+  if (action.type === "restart-set") return restartSet(state, action.now);
   if (action.type === "tick") return advanceWorkout(state, action.now);
   if (action.type === "pause") {
     const current = advanceWorkout(state, action.now);

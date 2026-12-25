@@ -114,6 +114,7 @@ export function useWorkoutSession(profile) {
   }
 
   async function abandon() {
+    setError("");
     try {
       await api(`/api/workout-runs/${encodeURIComponent(run.session.id)}/abandon`, {
         method: "POST", json: { profileId: profile.id },

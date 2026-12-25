@@ -14,6 +14,53 @@ const session = { id: "run-1", name: "Mixed routine", exercises: [
   { id: "stretch", sets: null, reps: null, workSeconds: null, restSeconds: 0 },
 ] };
 
+test("restarting a paused workout resets progress, elapsed time, and its preparation countdown", () => {
+  let state = advanceWorkout(createWithPreparation(session, 0), 8500);
+  assert.equal(state.set, 2);
+  state = workoutReducer(state, { type: "pause", now: 8500 });
+  state = workoutReducer(state, { type: "restart-workout", now: 10000 });
+  assert.equal(state.session.id, session.id);
+  assert.equal(state.index, 0);
+  assert.equal(state.set, 1);
+  assert.equal(state.phase, "preparing");
+  assert.equal(state.deadline, 15000);
+  assert.equal(state.pausedAt, null);
+  assert.equal(elapsedSeconds(state, 10000), 0);
+  assert.deepEqual(state.stats, { exercises: 0, sets: 0, reps: 0 });
+});
+
+test("restarting a set during rest preserves earlier exercises without double-counting reps", () => {
+  let state = advanceWorkout(createWorkoutRun(session, 0), 5000);
+  state = workoutReducer(state, { type: "complete", now: 5000 });
+  state = advanceWorkout(state, 6000);
+  state = workoutReducer(state, { type: "complete", now: 6100 });
+  assert.equal(state.phase, "rest");
+  state = workoutReducer(state, { type: "pause", now: 6200 });
+  state = workoutReducer(state, { type: "restart-set", now: 7000 });
+  assert.equal(state.index, 1);
+  assert.equal(state.set, 1);
+  assert.equal(state.phase, "work");
+  assert.equal(state.pausedAt, null);
+  assert.equal(elapsedSeconds(state, 7000), 6);
+  assert.deepEqual(state.stats, { exercises: 1, sets: 2, reps: 0 });
+  state = workoutReducer(state, { type: "complete", now: 7100 });
+  assert.deepEqual(state.stats, { exercises: 1, sets: 3, reps: 5 });
+});
+
+test("restarting the last set undoes the exercise completion recorded before its rest", () => {
+  let state = advanceWorkout(createWorkoutRun(session, 0), 5000);
+  state = workoutReducer(state, { type: "complete", now: 5000 });
+  state = workoutReducer(state, { type: "pause", now: 5100 });
+  state = workoutReducer(state, { type: "restart-set", now: 6000 });
+  assert.equal(state.index, 0);
+  assert.equal(state.set, 2);
+  assert.equal(state.deadline, 8000);
+  assert.deepEqual(state.stats, { exercises: 0, sets: 1, reps: 0 });
+  state = advanceWorkout(state, 8000);
+  state = workoutReducer(state, { type: "complete", now: 8100 });
+  assert.deepEqual(state.stats, { exercises: 1, sets: 2, reps: 0 });
+});
+
 test("guided workout automatically advances timed sets and rests, then checks off manual exercises", () => {
   let state = createWorkoutRun(session, 0);
   assert.equal(remainingSeconds(state, 0), 2);

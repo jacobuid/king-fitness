@@ -1729,8 +1729,29 @@
 }
 
 .workout-active__header h1 {
+  flex: 1;
+  min-width: 0;
   font-size: clamp(24px, 3.6dvh, 40px);
   line-height: 1.15;
+}
+
+.workout-active__header .workout-active__menu-trigger {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.workout-active__menu-trigger svg {
+  width: 24px;
+  height: 24px;
+}
+
+.workout-active__menu {
+  border-color: var(--primary);
+  border-radius: 0;
+}
+
+.workout-active__menu [role="menuitem"] {
+  min-height: 44px;
 }
 
 .workout-active__progress {

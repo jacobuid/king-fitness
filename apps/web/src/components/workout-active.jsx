@@ -1,13 +1,31 @@
 import React, { useState } from "react";
-import { ChevronLeft, Pause, Play, Timer } from "lucide-react";
+import { EllipsisVertical, Pause, Play, RotateCcw, Square, Timer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { ExerciseIllustration } from "@/components/exercise-illustration";
 import { formatDuration, nextWorkoutTarget, remainingSeconds } from "@/lib/workout-runner";
 
+const workoutCommands = {
+  "restart-workout": {
+    title: "Restart workout?", label: "Restart Workout",
+    message: "Start again from the first exercise. Current workout progress and elapsed time will reset.",
+  },
+  "restart-set": {
+    title: "Restart set?", label: "Restart Set",
+    message: "Restart the current set from the beginning. Earlier sets and exercises stay completed.",
+  },
+  end: {
+    title: "End workout?", label: "End Workout",
+    message: "This workout will not be saved to Progress. Cancel to resume where you left off.",
+  },
+};
+
 export function WorkoutActive({ run, now, exercise, restIllustration, action, abandon, error }) {
-  const [leaving, setLeaving] = useState(false);
+  const [command, setCommand] = useState(null);
   const [busy, setBusy] = useState(false);
   const [wasPaused, setWasPaused] = useState(false);
   const [instructionsOpen, setInstructionsOpen] = useState(false);
@@ -30,10 +48,17 @@ export function WorkoutActive({ run, now, exercise, restIllustration, action, ab
   const next = restTarget ? run.session.exercises[restTarget.index] : null;
   const fullDuration = preparing ? 5 : resting ? config.restSeconds : config.workSeconds;
   const fraction = timed && fullDuration ? Math.max(0, 1 - remaining / fullDuration) : 0;
+  const confirmation = command ? workoutCommands[command] : null;
 
-  function cancelLeave() {
+  function chooseCommand(nextCommand) {
+    setWasPaused(paused);
+    action("pause");
+    setCommand(nextCommand);
+  }
+
+  function cancelCommand() {
     if (!wasPaused) action("resume");
-    setLeaving(false);
+    setCommand(null);
   }
 
   return (
@@ -43,12 +68,27 @@ export function WorkoutActive({ run, now, exercise, restIllustration, action, ab
           role="timer" aria-label="Starting in">{remaining}</span>
       </div>}
       <header className="workout-active__header page-heading">
-        <Button variant="ghost" size="icon" aria-label="Leave workout" onClick={() => {
-          setWasPaused(paused);
-          action("pause");
-          setLeaving(true);
-        }}><ChevronLeft aria-hidden="true" /></Button>
         <h1>Workout in progress</h1>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon" className="workout-active__menu-trigger"
+              aria-label="Workout options" disabled={busy}>
+              <EllipsisVertical aria-hidden="true" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="workout-active__menu">
+            <DropdownMenuItem onSelect={() => chooseCommand("restart-workout")}>
+              <RotateCcw aria-hidden="true" />Restart Workout
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => chooseCommand("restart-set")}>
+              <RotateCcw aria-hidden="true" />Restart Set
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => chooseCommand("end")}>
+              <Square aria-hidden="true" />End Workout
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </header>
       <div className="workout-active__progress">
         <div className="flex justify-between gap-3">
@@ -135,14 +175,20 @@ export function WorkoutActive({ run, now, exercise, restIllustration, action, ab
           </div>
         </DialogContent>
       </Dialog>
-      <ConfirmDialog open={leaving} onOpenChange={(open) => { if (!open) cancelLeave(); }}
-        title="Leave this workout?" confirmLabel="Leave workout" busy={busy} busyLabel="Leaving…"
+      <ConfirmDialog open={Boolean(command)}
+        onOpenChange={(open) => { if (!open) cancelCommand(); }}
+        title={confirmation?.title} confirmLabel={confirmation?.label} busy={busy}
+        busyLabel="Working…" error={command === "end" ? error : null}
         onConfirm={async () => {
           setBusy(true);
-          await abandon();
-          setBusy(false);
+          try {
+            if (command === "end") {
+              if (!await abandon()) return;
+            } else action(command);
+            setCommand(null);
+          } finally { setBusy(false); }
         }}>
-        This workout will not be saved to Progress. Cancel to resume where you left off.
+        {confirmation?.message}
       </ConfirmDialog>
     </section>
   );
