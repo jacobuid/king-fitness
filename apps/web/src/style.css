@@ -1773,7 +1773,7 @@
 }
 
 .workout-active__progress-track {
-  --progress-rest-color: #a31428;
+  --progress-rest-color: #b51a2e;
   position: relative;
   display: flex;
   height: 24px;
