@@ -1910,14 +1910,14 @@
   place-items: center;
   overflow: hidden;
   container-type: size;
-  padding: 6px;
+  padding: 11px;
   background: var(--primary);
   clip-path: var(--workout-media-shape);
 }
 
 .workout-active__media-content::before {
   position: absolute;
-  inset: 6px;
+  inset: 11px;
   z-index: -1;
   background: radial-gradient(ellipse at bottom, #252529, #080808 80%);
   clip-path: var(--workout-media-shape);
@@ -1946,8 +1946,8 @@
   top: 18px;
   right: 18px;
   z-index: 2;
-  width: 44px;
-  height: 44px;
+  width: 76px;
+  height: 76px;
   border: 0;
   border-radius: 50%;
   background: transparent;
@@ -1961,8 +1961,8 @@
 }
 
 .workout-active__info svg {
-  width: 32px;
-  height: 32px;
+  width: 64px;
+  height: 64px;
   fill: currentColor;
   stroke: #080808;
   stroke-width: 2.5px;

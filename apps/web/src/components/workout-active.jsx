@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { EllipsisVertical, Info, Pause, Play, RotateCcw, Square, Timer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -30,6 +30,7 @@ export function WorkoutActive({ run, now, exercise, restIllustration, action, ab
   const [busy, setBusy] = useState(false);
   const [wasPaused, setWasPaused] = useState(false);
   const [instructionsOpen, setInstructionsOpen] = useState(false);
+  const resumeAfterInstructions = useRef(false);
   const config = run.session.exercises[run.index];
   const resting = run.phase === "rest";
   const illustration = resting ? restIllustration : exercise;
@@ -56,6 +57,17 @@ export function WorkoutActive({ run, now, exercise, restIllustration, action, ab
   function cancelCommand() {
     if (!wasPaused) action("resume");
     setCommand(null);
+  }
+
+  function changeInstructions(open) {
+    if (open) {
+      resumeAfterInstructions.current = config.workSeconds != null && !paused;
+      if (resumeAfterInstructions.current) action("pause");
+    } else if (resumeAfterInstructions.current) {
+      resumeAfterInstructions.current = false;
+      action("resume");
+    }
+    setInstructionsOpen(open);
   }
 
   return (
@@ -146,7 +158,7 @@ export function WorkoutActive({ run, now, exercise, restIllustration, action, ab
         </div>
         {!resting && exercise && <Button variant="ghost" size="icon"
           className="workout-active__info" aria-label="Instructions and proper form"
-          title="Instructions and proper form" onClick={() => setInstructionsOpen(true)}>
+          title="Instructions and proper form" onClick={() => changeInstructions(true)}>
           <Info aria-hidden="true" />
         </Button>}
       </div>
@@ -184,7 +196,7 @@ export function WorkoutActive({ run, now, exercise, restIllustration, action, ab
           onClick={() => action("continue")}>{finalRest ? "Complete" : "Continue"}</Button>}
       </div>
       {error && <p role="alert" className="workout-active__error text-destructive">{error}</p>}
-      <Dialog open={instructionsOpen} onOpenChange={setInstructionsOpen}>
+      <Dialog open={instructionsOpen} onOpenChange={changeInstructions}>
         <DialogContent>
           <DialogTitle>{config.name}</DialogTitle>
           <DialogDescription>Instructions &amp; proper form</DialogDescription>
