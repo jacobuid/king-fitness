@@ -21,13 +21,14 @@ export const DropdownMenuRadioItem = React.forwardRef(
 );
 DropdownMenuRadioItem.displayName = "DropdownMenuRadioItem";
 export const DropdownMenuContent = React.forwardRef(
-  ({ className, sideOffset = 8, ...props }, ref) => (
+  ({ className, sideOffset = 8, variant = "default", ...props }, ref) => (
     <Primitive.Portal>
       <Primitive.Content
         ref={ref}
         sideOffset={sideOffset}
         className={cn(
           "z-50 min-w-56 rounded-md border bg-popover p-1 text-popover-foreground shadow-md",
+          variant === "polygon" && "app-dialog app-menu",
           className,
         )}
         {...props}

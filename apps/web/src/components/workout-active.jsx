@@ -73,7 +73,7 @@ export function WorkoutActive({ run, now, exercise, restIllustration, action, ab
               <EllipsisVertical aria-hidden="true" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="workout-active__menu">
+          <DropdownMenuContent align="end" variant="polygon" sideOffset={12} collisionPadding={16}>
             <DropdownMenuItem onSelect={() => chooseCommand("restart-workout")}>
               <RotateCcw aria-hidden="true" />Restart Workout
             </DropdownMenuItem>

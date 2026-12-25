@@ -1745,13 +1745,48 @@
   height: 24px;
 }
 
-.workout-active__menu {
-  border-color: var(--primary);
+.app-menu {
+  --dialog-shape: polygon(18px 0, 74% 0, calc(74% + 8px) 8px,
+    calc(100% - 18px) 8px, 100% 26px, 100% calc(100% - 18px),
+    calc(100% - 18px) 100%, 28% 100%, calc(28% - 8px) calc(100% - 8px),
+    18px calc(100% - 8px), 0 calc(100% - 26px), 0 18px);
+  position: relative;
+  width: min(280px, calc(100vw - 32px));
+  min-width: 0;
+  max-height: min(70dvh, 380px);
+  padding: 22px 14px;
+  overflow-y: auto;
+  border: 0;
   border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  filter: drop-shadow(0 12px 24px #0009) drop-shadow(0 0 6px #ff000024);
 }
 
-.workout-active__menu [role="menuitem"] {
-  min-height: 44px;
+.app-menu [role="menuitem"] {
+  min-height: 52px;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 0;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.app-menu [role="menuitem"] svg {
+  width: 20px;
+  height: 20px;
+}
+
+.app-menu [role="menuitem"][data-highlighted] {
+  background: color-mix(in srgb, var(--primary) 16%, var(--background));
+  box-shadow: inset 3px 0 var(--primary);
+  color: var(--foreground);
+}
+
+.app-menu [role="separator"] {
+  margin: 8px 6px;
+  background: linear-gradient(90deg, transparent, var(--border), transparent);
 }
 
 .workout-active__progress {
