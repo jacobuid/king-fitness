@@ -1,5 +1,5 @@
 import React, { useRef, useState } from "react";
-import { EllipsisVertical, Info, Pause, Play, RotateCcw, Square, Timer } from "lucide-react";
+import { EllipsisVertical, Hexagon, Info, Pause, Play, RotateCcw, Timer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -94,7 +94,7 @@ export function WorkoutActive({ run, now, exercise, restIllustration, action, ab
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={() => chooseCommand("end")}>
-              <Square aria-hidden="true" />End Workout
+              <Hexagon aria-hidden="true" fill="currentColor" />End Workout
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
