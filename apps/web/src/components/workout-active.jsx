@@ -131,7 +131,8 @@ export function WorkoutActive({ run, now, exercise, restIllustration, action, ab
         </div>
       </div>
       {!resting && exercise && <div className="workout-active__instructions">
-        <p>{exercise.instructions?.[0]}</p>
+        <p className="workout-active__description" role="region" aria-label="Exercise description"
+          tabIndex={0}>{exercise.instructions?.[0]}</p>
         <Button variant="ghost" size="sm" className="workout-active__instructions-button"
           onClick={() => setInstructionsOpen(true)}>Instructions &amp; proper form</Button>
       </div>}
