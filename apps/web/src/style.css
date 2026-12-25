@@ -2039,18 +2039,17 @@
 
 .workout-active__metrics {
   position: absolute;
-  top: 20px;
-  left: 20px;
+  top: 32px;
+  left: 32px;
   z-index: 2;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  max-width: calc(100% - 128px);
+  max-width: calc(100% - 144px);
   gap: 12px;
-  padding: 8px 12px;
-  border: 1px solid #ffffff26;
-  border-radius: 8px;
-  background: #080808d9;
+  padding: 0;
+  border: 0;
+  background: transparent;
   color: #fff;
   pointer-events: none;
 }
