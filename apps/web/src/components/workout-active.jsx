@@ -92,7 +92,13 @@ export function WorkoutActive({ run, now, exercise, restIllustration, action, ab
       </header>
       <div className="workout-active__progress">
         <div className="flex justify-between gap-3">
-          <span>Exercise {run.index + 1} of {run.session.exercises.length}</span>
+          <span className="workout-active__progress-label">
+            <span>Exercise {run.index + 1} of {run.session.exercises.length}</span>
+            <span className="workout-active__progress-separator" aria-hidden="true">-</span>
+            <strong>
+              Set {restTarget?.index === run.index ? restTarget.set : run.set} of {config.sets ?? 1}
+            </strong>
+          </span>
           <span>{progress}%</span>
         </div>
         <div className="workout-active__progress-track">
@@ -106,9 +112,6 @@ export function WorkoutActive({ run, now, exercise, restIllustration, action, ab
       </div>
       <div className="workout-active__exercise-heading">
         <h2>{resting ? "Rest" : config.name}</h2>
-        <span className="shrink-0 text-sm font-semibold">
-          Set {restTarget?.index === run.index ? restTarget.set : run.set} of {config.sets ?? 1}
-        </span>
         {resting && next && <p className="workout-active__next">
           <Timer aria-hidden="true" />
           <span>Next: {next.name} · Set {restTarget.set} of {next.sets ?? 1}</span>

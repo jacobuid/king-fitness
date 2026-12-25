@@ -1760,6 +1760,18 @@
   font-size: 13px;
 }
 
+.workout-active__progress-label {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+}
+
+.workout-active__progress-separator {
+  color: var(--primary);
+  font-weight: 700;
+}
+
 .workout-active__progress progress {
   display: block;
   width: 100%;
@@ -1793,7 +1805,7 @@
 
 .workout-active__exercise-heading {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
   gap: 6px 12px;
 }
