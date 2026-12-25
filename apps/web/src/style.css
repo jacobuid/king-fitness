@@ -1823,7 +1823,7 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  width: 3px;
+  width: 6px;
   background: #000;
   transform: translateX(-50%);
   pointer-events: none;
