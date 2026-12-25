@@ -147,12 +147,10 @@ export function WorkoutActive({ run, now, exercise, restIllustration, action, ab
             : <p className="text-muted-foreground">Illustration unavailable.</p>}
           {paused && <div className="workout-active__pause-overlay" role="status">
             <div className="workout-active__pause-stamp">
-              <div className="workout-active__pause-title">
-                <Pause aria-hidden="true" fill="currentColor" strokeWidth={3} />
-                <span>PAUSE</span>
-              </div>
-              <p className="workout-active__pause-note">Click resume to continue below</p>
+              <Pause aria-hidden="true" fill="currentColor" strokeWidth={3} />
+              <span>PAUSE</span>
             </div>
+            <p className="workout-active__pause-note">Click resume to continue below</p>
           </div>}
         </div>
         <div className="workout-active__metrics">
