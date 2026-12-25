@@ -1798,6 +1798,27 @@
   clip-path: inset(0 var(--progress-unfilled) 0 0);
 }
 
+.workout-active__progress-current {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--primary);
+  animation: workout-current-set-pulse 2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes workout-current-set-pulse {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 0.9; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workout-active__progress-current {
+    animation: none;
+    opacity: 0.65;
+  }
+}
+
 .workout-active__progress-divider {
   position: absolute;
   top: 0;
