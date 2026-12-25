@@ -1935,7 +1935,9 @@
   justify-content: center;
   gap: clamp(12px, 4cqh, 28px);
   padding: 12px;
-  background: transparent;
+  background: #0009;
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
   text-align: center;
   pointer-events: none;
 }
@@ -1968,7 +1970,8 @@
 .workout-active__pause-note {
   color: #fff;
   font-family: var(--font-body);
-  font-size: clamp(12px, 3cqw, 16px);
+  font-size: 18px;
+  font-weight: 600;
   line-height: 1.35;
   letter-spacing: 0;
   text-shadow: 0 2px 4px #000;
