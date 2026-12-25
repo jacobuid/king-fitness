@@ -1792,10 +1792,10 @@
 .workout-active__progress progress::-moz-progress-bar { background: var(--primary); }
 
 .workout-active__exercise-heading {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
+  gap: 6px 12px;
 }
 
 .workout-active__exercise-heading h2 {
@@ -1974,12 +1974,25 @@
 
 .workout-active__next {
   display: flex;
+  grid-column: 1 / -1;
+  min-width: 0;
   align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  border: 1px solid var(--border);
-  background: var(--background);
+  gap: 6px;
+  color: var(--muted-foreground);
   font-size: 12px;
+}
+
+.workout-active__next svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.workout-active__next span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .workout-active__error {
@@ -1990,7 +2003,7 @@
   .workout-active {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: auto auto auto minmax(0, 1fr) auto auto auto;
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto auto;
     align-content: stretch;
     column-gap: 20px;
   }
@@ -2003,13 +2016,12 @@
 
   .workout-active__media {
     grid-column: 1;
-    grid-row: 4 / 8;
+    grid-row: 4 / 7;
   }
 
   .workout-active__instructions { grid-column: 2; grid-row: 4; }
   .workout-active__metrics { grid-column: 2; grid-row: 5; }
   .workout-active__actions { grid-column: 2; grid-row: 6; }
-  .workout-active__next { grid-column: 2; grid-row: 7; }
   .workout-active__error { grid-column: 1 / -1; }
 }
 
@@ -2025,7 +2037,6 @@
   .workout-active__clock { width: 80px; padding: 4px; }
   .workout-active__time { font-size: 28px; }
   .workout-active__reps-value { font-size: 52px; }
-  .workout-active__next { padding-block: 4px; }
 }
 
 .swipe-delete-row {

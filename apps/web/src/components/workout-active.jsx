@@ -109,6 +109,15 @@ export function WorkoutActive({ run, now, exercise, restIllustration, action, ab
         <span className="shrink-0 text-sm font-semibold">
           Set {restTarget?.index === run.index ? restTarget.set : run.set} of {config.sets ?? 1}
         </span>
+        {resting && next && <p className="workout-active__next">
+          <Timer aria-hidden="true" />
+          <span>Next: {next.name} · Set {restTarget.set} of {next.sets ?? 1}</span>
+        </p>}
+        {!resting && !done && config.restSeconds > 0 && <p className="workout-active__next">
+          <Timer aria-hidden="true" />
+          <span>Next: {run.set === (config.sets ?? 1) && run.index === run.session.exercises.length - 1
+            ? "Workout complete" : `Rest · ${formatDuration(config.restSeconds)}`}</span>
+        </p>}
       </div>
       <div className="workout-active__media">
         <div className="workout-active__media-content">
@@ -155,15 +164,6 @@ export function WorkoutActive({ run, now, exercise, restIllustration, action, ab
         {resting && <Button variant="primary-solid" disabled={paused}
           onClick={() => action("continue")}>Continue</Button>}
       </div>
-      {resting && next && <div className="workout-active__next">
-        <Timer aria-hidden="true" />
-        <span>Next: {next.name} · Set {restTarget.set} of {next.sets ?? 1}</span>
-      </div>}
-      {!resting && !done && config.restSeconds > 0 && <div className="workout-active__next">
-        <Timer aria-hidden="true" />
-        <span>Next: {run.set === (config.sets ?? 1) && run.index === run.session.exercises.length - 1
-          ? "Workout complete" : `Rest · ${formatDuration(config.restSeconds)}`}</span>
-      </div>}
       {error && <p role="alert" className="workout-active__error text-destructive">{error}</p>}
       <Dialog open={instructionsOpen} onOpenChange={setInstructionsOpen}>
         <DialogContent>
