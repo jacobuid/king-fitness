@@ -155,8 +155,7 @@ test("guided workout searches routines, runs timers and sets, and saves results 
   await expect(page.getByRole("heading", { name: "Plank", exact: true })).toBeVisible();
   await expect(page.getByText("Set 2 of 2", { exact: true })).toBeVisible();
   await page.clock.runFor(2100);
-  await expect(page.getByRole("timer", { name: "Work remaining" })).toHaveText("00:00");
-  await page.getByRole("button", { name: "Complete", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Rest", exact: true })).toBeVisible();
   await page.clock.runFor(1100);
   await expect(page.getByRole("heading", { name: "Air Squats", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Pause", exact: true })).toBeVisible();

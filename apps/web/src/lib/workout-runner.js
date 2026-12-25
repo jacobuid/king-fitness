@@ -108,6 +108,9 @@ function afterExercise(state, at) {
 export function advanceWorkout(state, now) {
   if (!state || state.pausedAt !== null || state.phase === "complete") return state;
   let next = state;
+  // Resume older saved sessions that stopped at zero awaiting a manual checkoff.
+  if (next.phase === "exercise-done" &&
+    next.session.exercises[next.index].workSeconds != null) next = afterExercise(next, now);
   for (let count = 0; count < 2000 && next.deadline !== null && now >= next.deadline; count++) {
     const at = next.deadline;
     if (next.phase === "preparing") {
@@ -120,7 +123,10 @@ export function advanceWorkout(state, now) {
       if (!target) return { ...next, phase: "exercise-done", deadline: null, pending: null };
       next = target.index !== next.index ? beginExercise(next, target.index, at)
         : beginWork(next, target.index, target.set, at);
-    } else next = afterSet(next, at);
+    } else {
+      const finished = afterSet(next, at);
+      next = finished.phase === "exercise-done" ? afterExercise(finished, at) : finished;
+    }
   }
   return next;
 }

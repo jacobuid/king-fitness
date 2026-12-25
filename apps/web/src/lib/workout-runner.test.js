@@ -71,11 +71,9 @@ test("guided workout automatically advances timed sets and rests, then checks of
   assert.equal(state.phase, "work");
   assert.equal(state.set, 2);
   state = advanceWorkout(state, 5000);
-  assert.equal(state.phase, "exercise-done");
-  assert.equal(state.stats.sets, 2);
-  assert.equal(remainingSeconds(state, 5000), 0);
-  state = workoutReducer(state, { type: "complete", now: 5000 });
   assert.equal(state.phase, "rest");
+  assert.equal(state.stats.sets, 2);
+  assert.equal(remainingSeconds(state, 5000), 1);
   assert.equal(state.stats.exercises, 1);
   state = advanceWorkout(state, 6000);
   assert.equal(state.index, 1);
@@ -104,9 +102,10 @@ test("paused timers freeze and background catch-up preserves each interval exact
   state = workoutReducer(state, { type: "resume", now: 10000 });
   assert.equal(state.deadline, 11500);
   state = advanceWorkout(state, 100000);
-  assert.equal(state.phase, "exercise-done");
+  assert.equal(state.phase, "work");
+  assert.equal(state.index, 1);
   assert.equal(state.stats.sets, 2);
-  assert.equal(state.stats.exercises, 0);
+  assert.equal(state.stats.exercises, 1);
   assert.equal(advanceWorkout(state, 200000), state);
 });
 
@@ -115,16 +114,33 @@ test("timed sets without rest auto-start, while reps-only sets wait for their ch
     { id: "one", sets: 3, reps: 10, workSeconds: 1, restSeconds: 0 },
   ] }, 0);
   state = advanceWorkout(state, 3000);
-  assert.equal(state.phase, "exercise-done");
-  assert.deepEqual(state.stats, { exercises: 0, sets: 3, reps: 30 });
-  state = workoutReducer(state, { type: "complete", now: 3000 });
   assert.equal(state.phase, "complete");
+  assert.deepEqual(state.stats, { exercises: 1, sets: 3, reps: 30 });
   let manual = createWorkoutRun({ ...session, exercises: [
     { id: "two", sets: null, reps: 15, workSeconds: null, restSeconds: 0 },
   ] }, 0);
   assert.equal(advanceWorkout(manual, 100000), manual);
   manual = workoutReducer(manual, { type: "complete", now: 5000 });
   assert.deepEqual(manual.stats, { exercises: 1, sets: 1, reps: 15 });
+});
+
+test("the final timed set starts rest, prepares the next exercise, and finishes without checkoffs", () => {
+  let state = createWithPreparation({ ...session, exercises: [
+    { id: "first", sets: 1, reps: 4, workSeconds: 2, restSeconds: 3 },
+    { id: "second", sets: 1, reps: null, workSeconds: 1, restSeconds: 99 },
+  ] }, 0);
+  state = advanceWorkout(state, 7000);
+  assert.equal(state.phase, "rest");
+  assert.equal(state.deadline, 10000);
+  assert.deepEqual(state.stats, { exercises: 1, sets: 1, reps: 4 });
+  state = advanceWorkout(state, 10000);
+  assert.equal(state.index, 1);
+  assert.equal(state.phase, "preparing");
+  assert.equal(state.deadline, 15000);
+  state = advanceWorkout(state, 16000);
+  assert.equal(state.phase, "complete");
+  assert.equal(state.endedAt, 16000);
+  assert.deepEqual(state.stats, { exercises: 2, sets: 2, reps: 4 });
 });
 
 test("estimates account for rest between sets and exercises without inventing rep durations", () => {
