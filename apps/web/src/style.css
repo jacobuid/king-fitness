@@ -1943,34 +1943,29 @@
   max-height: 100%;
 }
 
-.workout-active__instructions {
-  display: grid;
-  gap: 4px;
-  font-size: 14px;
-  line-height: 1.35;
+.workout-active__info {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  z-index: 2;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #ffffff66;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #fff;
+  box-shadow: 0 3px 12px #0008;
 }
 
-.workout-active__description {
-  min-height: 0;
-  max-height: clamp(40px, 7dvh, 84px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  padding-right: 6px;
+.workout-active__info:hover {
+  background: var(--primary);
+  color: #fff;
+  filter: brightness(1.15);
 }
 
-.workout-active__description:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
-}
-
-.workout-active__instructions .workout-active__instructions-button {
-  justify-self: start;
-  height: 28px;
-  min-height: 28px;
-  padding: 0;
-  color: var(--muted-foreground);
-  font-size: 14px;
+.workout-active__info svg {
+  width: 24px;
+  height: 24px;
 }
 
 .workout-active__form-guide ol,
@@ -2097,7 +2092,7 @@
   .workout-active {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: auto auto auto minmax(0, 1fr) auto auto;
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto;
     align-content: stretch;
     column-gap: 20px;
   }
@@ -2110,12 +2105,11 @@
 
   .workout-active__media {
     grid-column: 1;
-    grid-row: 4 / 7;
+    grid-row: 4 / 6;
   }
 
-  .workout-active__instructions { grid-column: 2; grid-row: 4; }
-  .workout-active__metrics { grid-column: 2; grid-row: 5; }
-  .workout-active__actions { grid-column: 2; grid-row: 6; }
+  .workout-active__metrics { grid-column: 2; grid-row: 4; align-self: center; }
+  .workout-active__actions { grid-column: 2; grid-row: 5; }
   .workout-active__error { grid-column: 1 / -1; }
 }
 
@@ -2126,7 +2120,6 @@
   .workout-active__header > button { height: 32px; }
   .workout-active__exercise-heading h2 { font-size: 22px; }
   .workout-active__progress-track { height: 20px; }
-  .workout-active__description { max-height: 24px; }
   .workout-active__clock { width: 80px; padding: 4px; }
   .workout-active__time { font-size: 28px; }
   .workout-active__reps-value { font-size: 52px; }
@@ -2134,22 +2127,16 @@
 
 @media (min-width: 560px) and (max-height: 500px) {
   .workout-active {
-    grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
     gap: 4px 16px;
   }
 
   .workout-active__header { grid-column: 1; grid-row: 1; }
   .workout-active__progress { grid-column: 2; grid-row: 1; align-self: center; }
   .workout-active__exercise-heading { grid-row: 2; }
-  .workout-active__media { grid-row: 3 / 5; }
-  .workout-active__instructions { grid-row: 3; }
-  .workout-active__metrics { grid-row: 4; }
-  .workout-active__actions { grid-column: 1 / -1; grid-row: 5; padding-bottom: 8px; }
-
-  .workout-active__instructions .workout-active__instructions-button {
-    height: 24px;
-    min-height: 24px;
-  }
+  .workout-active__media { grid-row: 3; }
+  .workout-active__metrics { grid-row: 3; }
+  .workout-active__actions { grid-column: 1 / -1; grid-row: 4; padding-bottom: 8px; }
 }
 
 .swipe-delete-row {

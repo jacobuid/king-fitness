@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { EllipsisVertical, Pause, Play, RotateCcw, Square, Timer } from "lucide-react";
+import { EllipsisVertical, Info, Pause, Play, RotateCcw, Square, Timer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -144,13 +144,12 @@ export function WorkoutActive({ run, now, exercise, restIllustration, action, ab
             className="workout-active__illustration" />
             : <p className="text-muted-foreground">Illustration unavailable.</p>}
         </div>
+        {!resting && exercise && <Button variant="ghost" size="icon"
+          className="workout-active__info" aria-label="Instructions and proper form"
+          title="Instructions and proper form" onClick={() => setInstructionsOpen(true)}>
+          <Info aria-hidden="true" />
+        </Button>}
       </div>
-      {!resting && exercise && <div className="workout-active__instructions">
-        <p className="workout-active__description" role="region" aria-label="Exercise description"
-          tabIndex={0}>{exercise.instructions?.[0]}</p>
-        <Button variant="ghost" size="sm" className="workout-active__instructions-button"
-          onClick={() => setInstructionsOpen(true)}>Instructions &amp; proper form</Button>
-      </div>}
       <div className="workout-active__metrics">
         {timed ? <div className="workout-active__clock"
           style={{ "--timer-progress": `${fraction * 360}deg` }}>
