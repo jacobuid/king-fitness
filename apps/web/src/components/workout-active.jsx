@@ -19,6 +19,11 @@ export function WorkoutActive({ run, now, exercise, restIllustration, action, ab
   const done = run.phase === "exercise-done";
   const totalSets = run.session.exercises.reduce((sum, item) => sum + (item.sets ?? 1), 0);
   const progress = Math.round(run.stats.sets / totalSets * 100);
+  let completedBoundary = 0;
+  const exerciseBoundaries = run.session.exercises.slice(0, -1).map((item) => {
+    completedBoundary += item.sets ?? 1;
+    return { id: item.id, position: completedBoundary / totalSets * 100 };
+  });
   const restTarget = resting ? nextWorkoutTarget(run) : null;
   const next = restTarget ? run.session.exercises[restTarget.index] : null;
   const fullDuration = preparing ? 5 : resting ? config.restSeconds : config.workSeconds;
@@ -35,7 +40,7 @@ export function WorkoutActive({ run, now, exercise, restIllustration, action, ab
         <span key={remaining} className="workout-active__countdown-number"
           role="timer" aria-label="Starting in">{remaining}</span>
       </div>}
-      <header className="workout-active__header">
+      <header className="workout-active__header page-heading">
         <Button variant="ghost" size="icon" aria-label="Leave workout" onClick={() => {
           setWasPaused(paused);
           action("pause");
@@ -48,7 +53,14 @@ export function WorkoutActive({ run, now, exercise, restIllustration, action, ab
           <span>Exercise {run.index + 1} of {run.session.exercises.length}</span>
           <span>{progress}%</span>
         </div>
-        <progress aria-label="Workout progress" value={progress} max={100} />
+        <div className="workout-active__progress-track">
+          <progress aria-label="Workout progress" value={run.stats.sets} max={totalSets}
+            aria-valuetext={`${run.stats.sets} of ${totalSets} sets completed`} />
+          {exerciseBoundaries.map((boundary) => (
+            <span key={boundary.id} className="workout-active__progress-divider" aria-hidden="true"
+              style={{ left: `${boundary.position}%` }} />
+          ))}
+        </div>
       </div>
       <div className="flex items-center justify-between gap-3">
         <h2>{resting ? "Rest" : config.name}</h2>
@@ -77,25 +89,26 @@ export function WorkoutActive({ run, now, exercise, restIllustration, action, ab
           <span>{paused ? "Paused" : preparing ? "Get ready" :
             done ? "Set complete" : resting ? "Resting" : "Working"}</span>
         </div>
-      </div> : <div className="workout-active__target">
-        {config.reps != null ? `${config.reps} Reps` : "Follow the instructions, then mark completed."}
+      </div> : config.reps == null && <div className="workout-active__target">
+        Follow the instructions, then mark completed.
       </div>}
-      {timed && config.reps != null && !resting && <p className="text-center font-semibold">
-        {config.reps} Reps
-      </p>}
-      {done || run.phase === "work" ? <Button variant="primary-solid" disabled={paused}
-        onClick={() => action("complete")}>
-        {timed ? "Complete" : !done && run.set < (config.sets ?? 1) ? "Next Set" :
-          config.reps == null && config.sets == null && config.workSeconds == null ? "Completed" : "Complete"}
-      </Button> : null}
-      {resting && <Button variant="primary-solid" disabled={paused}
-        onClick={() => action("continue")}>Continue</Button>}
-      {!done && <Button variant={resting || !timed ? "secondary" : "primary-solid"}
-        onClick={() => action(paused ? "resume" : "pause")}>
-        {paused ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />}
-        {paused ? "Resume" : "Pause"}
-      </Button>}
-      {done && paused && <Button variant="secondary" onClick={() => action("resume")}>Resume</Button>}
+      {config.reps != null && !resting && <div className="workout-active__reps">
+        <span className="workout-active__reps-value">{config.reps}</span>{" "}
+        <span className="workout-active__reps-label">Reps</span>
+      </div>}
+      <div className="workout-active__actions">
+        <Button variant="secondary" onClick={() => action(paused ? "resume" : "pause")}>
+          {paused ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />}
+          {paused ? "Resume" : "Pause"}
+        </Button>
+        {done || run.phase === "work" ? <Button variant="primary-solid" disabled={paused}
+          onClick={() => action("complete")}>
+          {timed ? "Complete" : !done && run.set < (config.sets ?? 1) ? "Next Set" :
+            config.reps == null && config.sets == null && config.workSeconds == null ? "Completed" : "Complete"}
+        </Button> : null}
+        {resting && <Button variant="primary-solid" disabled={paused}
+          onClick={() => action("continue")}>Continue</Button>}
+      </div>
       {resting && next && <div className="workout-active__next">
         <Timer aria-hidden="true" />
         <span>Next: {next.name} · Set {restTarget.set} of {next.sets ?? 1}</span>
