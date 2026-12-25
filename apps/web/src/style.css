@@ -1772,21 +1772,36 @@
   font-weight: 700;
 }
 
-.workout-active__progress progress {
-  display: block;
-  width: 100%;
+.workout-active__progress-track {
+  --progress-rest-color: #680f23;
+  position: relative;
+  display: flex;
   height: 24px;
-  accent-color: var(--primary);
-  border: none;
-  border-radius: 6px;
   overflow: hidden;
+  border-radius: 6px;
   background: #333;
 }
 
-.workout-active__progress-track {
+.workout-active__progress-segment {
   position: relative;
-  overflow: hidden;
-  border-radius: 6px;
+  height: 100%;
+  flex-shrink: 0;
+}
+
+.workout-active__progress-fill {
+  --progress-pattern: repeating-linear-gradient(to right,
+    var(--primary) 0 var(--progress-work-width),
+    var(--progress-rest-color) var(--progress-work-width) var(--progress-set-width));
+  position: absolute;
+  inset: 0;
+  background-image: var(--progress-pattern);
+  clip-path: inset(0 var(--progress-unfilled) 0 0);
+}
+
+.workout-active__progress-fill--final {
+  background-image: linear-gradient(to right,
+    transparent var(--progress-final-start), var(--primary) var(--progress-final-start)),
+    var(--progress-pattern);
 }
 
 .workout-active__progress-divider {
@@ -1798,10 +1813,6 @@
   transform: translateX(-50%);
   pointer-events: none;
 }
-
-.workout-active__progress progress::-webkit-progress-bar { background: #333; }
-.workout-active__progress progress::-webkit-progress-value { background: var(--primary); }
-.workout-active__progress progress::-moz-progress-bar { background: var(--primary); }
 
 .workout-active__exercise-heading {
   display: grid;
@@ -2065,7 +2076,7 @@
   .workout-active__header h1 { font-size: 24px; }
   .workout-active__header > button { height: 32px; }
   .workout-active__exercise-heading h2 { font-size: 22px; }
-  .workout-active__progress progress { height: 20px; }
+  .workout-active__progress-track { height: 20px; }
   .workout-active__description { max-height: 24px; }
   .workout-active__clock { width: 80px; padding: 4px; }
   .workout-active__time { font-size: 28px; }

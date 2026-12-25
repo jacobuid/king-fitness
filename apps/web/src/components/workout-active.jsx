@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ExerciseIllustration } from "@/components/exercise-illustration";
 import { formatDuration, nextWorkoutTarget, remainingSeconds } from "@/lib/workout-runner";
+import { getWorkoutProgress } from "@/lib/workout-progress";
 
 const workoutCommands = {
   "restart-workout": {
@@ -38,12 +39,7 @@ export function WorkoutActive({ run, now, exercise, restIllustration, action, ab
   const remaining = remainingSeconds(run, now);
   const done = run.phase === "exercise-done";
   const totalSets = run.session.exercises.reduce((sum, item) => sum + (item.sets ?? 1), 0);
-  const progress = Math.round(run.stats.sets / totalSets * 100);
-  let completedBoundary = 0;
-  const exerciseBoundaries = run.session.exercises.slice(0, -1).map((item) => {
-    completedBoundary += item.sets ?? 1;
-    return { id: item.id, position: completedBoundary / totalSets * 100 };
-  });
+  const progress = getWorkoutProgress(run, now);
   const restTarget = resting ? nextWorkoutTarget(run) : null;
   const next = restTarget ? run.session.exercises[restTarget.index] : null;
   const fullDuration = preparing ? 5 : resting ? config.restSeconds : config.workSeconds;
@@ -99,12 +95,27 @@ export function WorkoutActive({ run, now, exercise, restIllustration, action, ab
               Set {restTarget?.index === run.index ? restTarget.set : run.set} of {config.sets ?? 1}
             </strong>
           </span>
-          <span>{progress}%</span>
+          <span>{progress.percentage}%</span>
         </div>
         <div className="workout-active__progress-track">
-          <progress aria-label="Workout progress" value={run.stats.sets} max={totalSets}
-            aria-valuetext={`${run.stats.sets} of ${totalSets} sets completed`} />
-          {exerciseBoundaries.map((boundary) => (
+          <progress className="sr-only" aria-label="Workout progress"
+            value={progress.percentage} max={100}
+            aria-valuetext={`${progress.percentage}% complete. ${resting ? "Rest" : "Work"} interval. `
+              + `${run.stats.sets} of ${totalSets} sets completed.`} />
+          {progress.segments.map((segment) => (
+            <span key={segment.id} className="workout-active__progress-segment" aria-hidden="true"
+              style={{
+                width: `${segment.width}%`,
+                "--progress-set-width": `${100 / segment.sets}%`,
+                "--progress-work-width": `${segment.workShare * 100 / segment.sets}%`,
+                "--progress-final-start": `${(segment.sets - 1) / segment.sets * 100}%`,
+                "--progress-unfilled": `${(1 - segment.fill) * 100}%`,
+              }}>
+              <span className={`workout-active__progress-fill${segment.lastExercise
+                ? " workout-active__progress-fill--final" : ""}`} />
+            </span>
+          ))}
+          {progress.boundaries.map((boundary) => (
             <span key={boundary.id} className="workout-active__progress-divider" aria-hidden="true"
               style={{ left: `${boundary.position}%` }} />
           ))}
