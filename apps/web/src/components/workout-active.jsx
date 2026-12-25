@@ -145,6 +145,13 @@ export function WorkoutActive({ run, now, exercise, restIllustration, action, ab
             exercise={illustration} animate={!resting} playing={!preparing && !paused && !done}
             className="workout-active__illustration" />
             : <p className="text-muted-foreground">Illustration unavailable.</p>}
+          {paused && <div className="workout-active__pause-overlay" role="status">
+            <div className="workout-active__pause-stamp">
+              <Pause aria-hidden="true" fill="currentColor" strokeWidth={3} />
+              <span>PAUSE</span>
+            </div>
+            <p className="workout-active__pause-note">Click resume to continue below</p>
+          </div>}
         </div>
         {!resting && exercise && <Button variant="ghost" size="icon"
           className="workout-active__info" aria-label="Instructions and proper form"
