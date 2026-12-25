@@ -113,11 +113,11 @@ export function WorkoutActive({ run, now, exercise, restIllustration, action, ab
                 "--progress-work-width": `${segment.workShare * 100 / segment.sets}%`,
                 "--progress-unfilled": `${(1 - segment.fill) * 100}%`,
               }}>
-              <span className="workout-active__progress-fill" />
               {segment.id === config.id && (
                 <span className="workout-active__progress-current"
                   style={{ animationPlayState: paused ? "paused" : "running" }} />
               )}
+              <span className="workout-active__progress-fill" />
             </span>
           ))}
           {progress.boundaries.map((boundary) => (
