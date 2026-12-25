@@ -31,6 +31,7 @@
 :root {
   --font-body: "Inter Variable", "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Bebas Neue", "Impact", sans-serif;
+  --button-font-size: 26px;
   --type-h1: 3rem;
   --type-h2: 2.5rem;
   --type-h3: 2rem;
@@ -317,7 +318,6 @@
   min-height: 52px;
   height: clamp(52px, calc(7vw + 4px), 74px);
   margin-top: 4px;
-  font-size: clamp(1.375rem, 3.2vw, 2rem);
 }
 
 .login-panel__content fieldset > .login-panel__submit--signin {
@@ -703,12 +703,11 @@
   width: 100%;
   height: 56px;
   margin-top: 22px;
-  font-size: clamp(1.125rem, 3vw, 1.5rem);
 }
 
 .profiles__add svg {
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   margin-right: 4px;
 }
 
@@ -741,7 +740,6 @@
   padding: 6px 24px;
   gap: 8px;
   color: #ffffff;
-  font-size: 0.875rem;
 }
 
 .profiles__back {
@@ -754,7 +752,6 @@
   justify-content: center;
   gap: 8px;
   color: #ffffff;
-  font-size: 1.125rem;
 }
 
 .profiles__back svg {
@@ -1230,7 +1227,7 @@
   gap: 6px;
   padding: 12px 4px;
   font-family: var(--font-display);
-  font-size: clamp(12px, 3.2vw, 18px);
+  overflow-wrap: anywhere;
   white-space: normal;
 }
 
@@ -1359,11 +1356,13 @@
 
 .workouts-library__grid--exercises .exercise-card__add {
   width: calc(100% - 24px);
-  min-height: 44px;
+  height: auto;
+  min-height: 56px;
   margin-inline: 12px;
   gap: 4px;
   padding-inline: 8px;
-  font-size: clamp(10px, 2.5vw, 14px);
+  padding-block: 10px;
+  overflow-wrap: anywhere;
 }
 
 .workouts-library__grid--exercises .exercise-illustration {
@@ -1511,10 +1510,9 @@
 
 .workout-flow__ready-header .workout-flow__change {
   width: auto;
-  height: 44px;
-  min-height: 44px;
+  height: 52px;
+  min-height: 52px;
   padding-inline: 12px;
-  font-size: 12px;
 }
 
 .workout-flow__ready-stats {
@@ -1540,7 +1538,6 @@
   background: var(--primary);
   color: white;
   box-shadow: 0 0 24px #ff000080, inset 0 0 0 6px #b00000;
-  font-size: 38px;
   font-style: italic;
   font-weight: 800;
 }
@@ -2063,7 +2060,6 @@
   padding-inline: 10px;
   height: 72px;
   min-height: 72px;
-  font-size: 16px;
 }
 
 .workout-active__next {
@@ -2661,9 +2657,12 @@
 
 .workout-list__create {
   min-width: 0;
+  max-width: min(48vw, 260px);
+  height: auto;
+  min-height: 56px;
   gap: 6px;
   padding-inline: 10px;
-  font-size: clamp(10px, 2.5vw, 14px);
+  padding-block: 10px;
 }
 
 @media (min-width: 1024px) {
@@ -2810,6 +2809,11 @@
 }
 
 /* Shared action buttons: polygon borders stay independent of content and focus rings. */
+.app-button {
+  font-size: var(--button-font-size);
+  line-height: 1.1;
+}
+
 .fitness-button,
 .king-account button:not(.king-auth-password-toggle) {
   --button-outline: #eeeeee;
@@ -2827,6 +2831,7 @@
   border-radius: 0;
   background: transparent;
   color: #ffffff;
+  font-size: var(--button-font-size);
   font-style: italic;
   font-weight: 800;
   letter-spacing: 0.035em;
