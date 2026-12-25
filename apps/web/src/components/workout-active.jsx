@@ -153,31 +153,32 @@ export function WorkoutActive({ run, now, exercise, restIllustration, action, ab
             <p className="workout-active__pause-note">Click resume to continue below</p>
           </div>}
         </div>
+        <div className="workout-active__metrics">
+          {timed ? <div className="workout-active__clock"
+            style={{ "--timer-progress": `${fraction * 360}deg` }}>
+            <div>
+              <span className={`workout-active__time${remaining >= 3600
+                ? " workout-active__time--long" : ""}`} role="timer"
+                aria-label={resting ? "Rest remaining" : "Work remaining"}>
+                {formatDuration(remaining)}
+              </span>
+              <span>{paused ? "Paused" : preparing ? "Get ready" :
+                done ? "Set complete" : finalRest && remaining === 0 ? "Rest complete"
+                  : resting ? "Resting" : "Working"}</span>
+            </div>
+          </div> : config.reps == null && <div className="workout-active__target">
+            Follow the instructions, then mark completed.
+          </div>}
+          {config.reps != null && !resting && <div className="workout-active__reps">
+            <span className="workout-active__reps-value">{config.reps}</span>{" "}
+            <span className="workout-active__reps-label">Reps</span>
+          </div>}
+        </div>
         {!resting && exercise && <Button variant="ghost" size="icon"
           className="workout-active__info" aria-label="Instructions and proper form"
           title="Instructions and proper form" onClick={() => changeInstructions(true)}>
           <Info aria-hidden="true" />
         </Button>}
-      </div>
-      <div className="workout-active__metrics">
-        {timed ? <div className="workout-active__clock"
-          style={{ "--timer-progress": `${fraction * 360}deg` }}>
-          <div>
-            <span className="workout-active__time" role="timer"
-              aria-label={resting ? "Rest remaining" : "Work remaining"}>
-              {formatDuration(remaining)}
-            </span>
-            <span>{paused ? "Paused" : preparing ? "Get ready" :
-              done ? "Set complete" : finalRest && remaining === 0 ? "Rest complete"
-                : resting ? "Resting" : "Working"}</span>
-          </div>
-        </div> : config.reps == null && <div className="workout-active__target">
-          Follow the instructions, then mark completed.
-        </div>}
-        {config.reps != null && !resting && <div className="workout-active__reps">
-          <span className="workout-active__reps-value">{config.reps}</span>{" "}
-          <span className="workout-active__reps-label">Reps</span>
-        </div>}
       </div>
       <div className="workout-active__actions">
         <Button variant="secondary" onClick={() => action(paused ? "resume" : "pause")}>
