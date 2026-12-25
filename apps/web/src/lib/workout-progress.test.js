@@ -36,11 +36,11 @@ test("final rest fills maroon to one hundred percent and stays there until confi
   ] }, 0, 0);
   state = advanceWorkout(state, 25000);
   const progress = getWorkoutProgress(state, 25000);
-  assert.equal(progress.percentage, 62);
+  assert.equal(progress.percentage, 66);
   assert.equal(progress.segments[0].lastExercise, true);
   assert.deepEqual(progress.boundaries, []);
   state = advanceWorkout(state, 30000);
-  assert.equal(getWorkoutProgress(state, 30000).percentage, 75);
+  assert.equal(getWorkoutProgress(state, 30000).percentage, 83);
   state = advanceWorkout(state, 40000);
   assert.equal(state.phase, "rest");
   assert.equal(getWorkoutProgress(state, 40000).percentage, 100);
@@ -59,8 +59,18 @@ test("untimed work waits for checkoff and Continue finishes the skipped rest por
   ] }, 0, 0);
   assert.equal(getWorkoutProgress(state, 50000).percentage, 0);
   state = workoutReducer(state, { type: "complete", now: 51000 });
-  assert.equal(getWorkoutProgress(state, 51000).percentage, 25);
-  assert.equal(getWorkoutProgress(state, 66000).percentage, 37);
+  assert.equal(getWorkoutProgress(state, 51000).percentage, 33);
+  assert.equal(getWorkoutProgress(state, 66000).percentage, 41);
   state = workoutReducer(state, { type: "continue", now: 66000 });
   assert.equal(getWorkoutProgress(state, 66000).percentage, 50);
+});
+
+test("rest gets half the visual space of work even when its timer is longer", () => {
+  let state = createWorkoutRun({ ...mixed, exercises: [
+    { id: "short-work", sets: 1, workSeconds: 10, restSeconds: 90 }, mixed.exercises[1],
+  ] }, 0, 0);
+  assert.equal(getWorkoutProgress(state, 0).segments[0].workShare, 2 / 3);
+  state = advanceWorkout(state, 10000);
+  assert.equal(getWorkoutProgress(state, 10000).percentage, 33);
+  assert.equal(getWorkoutProgress(state, 55000).percentage, 41);
 });

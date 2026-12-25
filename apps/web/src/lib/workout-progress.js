@@ -14,10 +14,8 @@ export function getWorkoutProgress(state, now) {
     const sets = exercise.sets ?? 1;
     const lastExercise = index === exercises.length - 1;
     const hasRest = exercise.restSeconds > 0;
-    // Preserve each set's space. Timed work/rest split it by duration; untimed
-    // work/rest get equal portions without inventing a duration for repetitions.
-    const workShare = !hasRest ? 1 : exercise.workSeconds != null
-      ? exercise.workSeconds / (exercise.workSeconds + exercise.restSeconds) : 0.5;
+    // Give work twice the visual space of rest, regardless of timer durations.
+    const workShare = hasRest ? 2 / 3 : 1;
     let filledSets = index < state.index || state.phase === "complete" ? sets : 0;
     if (index === state.index && state.phase !== "complete") {
       filledSets = state.set - 1;
