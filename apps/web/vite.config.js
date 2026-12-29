@@ -152,6 +152,7 @@ export default defineConfig(({ mode }) => {
           "workouts/knee-crunches",
           "workouts/plank",
           "workouts/plank-side",
+          "workouts/sprint",
         ]) {
           this.emitFile({
             type: "asset",

@@ -9,12 +9,14 @@ import { useWorkoutSession } from "@/hooks/use-workout-session";
 import { useExerciseLibrary } from "@/hooks/use-exercise-library";
 import { useScreenWakeLock } from "@/hooks/use-screen-wake-lock";
 import { useRestIllustration } from "@/hooks/use-rest-illustration";
+import { useWorkoutTransition } from "@/hooks/use-workout-transition";
 import { estimateLabel } from "@/lib/workout-runner";
 
 export function StartWorkout({ profile, onActiveChange }) {
   const workouts = useWorkouts(profile);
   const library = useExerciseLibrary(profile);
   const session = useWorkoutSession(profile);
+  const transition = useWorkoutTransition(session.action);
   const [selected, setSelected] = useState(null);
   const active = Boolean(session.run && session.run.phase !== "complete");
   const restIllustration = useRestIllustration(profile, active && session.ready);
@@ -37,13 +39,18 @@ export function StartWorkout({ profile, onActiveChange }) {
   </section>;
   if (active) {
     const config = session.run.session.exercises[session.run.index];
-    return <WorkoutActive run={session.run} now={session.now} restIllustration={restIllustration}
-      exercise={library.exercises.find((exercise) => exercise.id === config.id)}
-      action={session.action} abandon={session.abandon} error={session.error || library.error} />;
+    return <div ref={transition.container} className="workout-stage"
+      aria-busy={transition.transitioning}>
+      <WorkoutActive run={session.run} now={session.now} restIllustration={restIllustration}
+        exercise={library.exercises.find((exercise) => exercise.id === config.id)}
+        action={transition.advance} transitioning={transition.transitioning}
+        abandon={session.abandon} error={session.error || library.error} />
+    </div>;
   }
-  if (session.run?.phase === "complete") return <>
+  if (session.run?.phase === "complete") return <div ref={transition.container}
+    className="workout-stage" aria-busy={transition.transitioning}>
     <WorkoutCompleted session={session} onFinish={() => { session.finish(); setSelected(null); }} />
-  </>;
+  </div>;
   return (
     <section className="workout-flow workout-flow--fixed-header workout-flow--start">
       <header className="page-heading">

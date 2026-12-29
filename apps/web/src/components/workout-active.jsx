@@ -25,7 +25,9 @@ const workoutCommands = {
   },
 };
 
-export function WorkoutActive({ run, now, exercise, restIllustration, action, abandon, error }) {
+export function WorkoutActive({
+  run, now, exercise, restIllustration, action, abandon, error, transitioning = false,
+}) {
   const [command, setCommand] = useState(null);
   const [busy, setBusy] = useState(false);
   const [instructionsOpen, setInstructionsOpen] = useState(false);
@@ -71,7 +73,7 @@ export function WorkoutActive({ run, now, exercise, restIllustration, action, ab
         <DropdownMenu onOpenChange={(open) => { if (open && !paused) action("pause"); }}>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="icon" className="workout-active__menu-trigger"
-              aria-label="Workout options" disabled={busy}>
+              aria-label="Workout options" disabled={busy || transitioning}>
               <EllipsisVertical aria-hidden="true" />
             </Button>
           </DropdownMenuTrigger>
@@ -176,21 +178,24 @@ export function WorkoutActive({ run, now, exercise, restIllustration, action, ab
         </div>
         {!resting && exercise && <Button variant="ghost" size="icon"
           className="workout-active__info" aria-label="Instructions and proper form"
+          disabled={transitioning}
           title="Instructions and proper form" onClick={() => changeInstructions(true)}>
           <Info aria-hidden="true" />
         </Button>}
       </div>
       <div className="workout-active__actions">
-        <Button variant="secondary" onClick={() => action(paused ? "resume" : "pause")}>
+        <Button variant="secondary" disabled={transitioning}
+          onClick={() => action(paused ? "resume" : "pause")}>
           {paused ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />}
           {paused ? "Resume" : "Pause"}
         </Button>
-        {done || run.phase === "work" ? <Button variant="primary-solid" disabled={paused}
+        {done || run.phase === "work" ? <Button variant="primary-solid"
+          disabled={paused || transitioning}
           onClick={() => action("complete")}>
           {timed ? "Complete" : !done && run.set < (config.sets ?? 1) ? "Next Set" :
             config.reps == null && config.sets == null && config.workSeconds == null ? "Completed" : "Complete"}
         </Button> : null}
-        {resting && <Button variant="primary-solid" disabled={paused}
+        {resting && <Button variant="primary-solid" disabled={paused || transitioning}
           onClick={() => action("continue")}>{finalRest ? "Complete" : "Continue"}</Button>}
       </div>
       {error && <p role="alert" className="workout-active__error text-destructive">{error}</p>}
